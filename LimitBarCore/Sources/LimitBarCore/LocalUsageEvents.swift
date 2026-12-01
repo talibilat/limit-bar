@@ -69,11 +69,16 @@ public enum ClaudeUsageEventParser {
     }
 }
 
+/// Building an ISO8601DateFormatter is slow, so these are made once. Reading dates from them is thread safe.
+enum SharedISO8601 {
+    nonisolated(unsafe) static let fractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
+    }()
+    nonisolated(unsafe) static let plain = ISO8601DateFormatter()
+}
+
 func parseUsageTimestamp(_ text: String) -> Date? {
-    let fractional = ISO8601DateFormatter()
-    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let date = fractional.date(from: text) { return date }
-    return ISO8601DateFormatter().date(from: text)
+    SharedISO8601.fractional.date(from: text) ?? SharedISO8601.plain.date(from: text)
 }
 
 /// Mirrors T3 Code's Codex reader. Each `token_count` event's `last_token_usage` is one request.
@@ -279,10 +284,8 @@ public enum CodexUsageEventParser {
     private static func parseTimestamp(_ text: String) -> Date? { parseUsageTimestamp(text) }
 
     public static func jsonLine(for event: DerivedUsageEvent) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let object: [String: Any] = [
-            "timestamp": formatter.string(from: event.timestamp),
+            "timestamp": SharedISO8601.fractional.string(from: event.timestamp),
             "model": event.model,
             "inputTokens": event.inputTokens,
             "outputTokens": event.outputTokens

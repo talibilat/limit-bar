@@ -19,8 +19,8 @@ final class LocalRefreshSettingsStoreTests: XCTestCase {
     func testDefaultAndAllowedCadencesNeverPollFasterThanFiveSeconds() {
         let store = LocalRefreshSettingsStore(defaults: defaults)
 
-        XCTAssertEqual(store.cadence, .fiveSeconds)
-        XCTAssertEqual(LocalRefreshCadence.allCases.map(\.seconds), [5, 15, 30])
+        XCTAssertEqual(store.cadence, .oneMinute)
+        XCTAssertEqual(LocalRefreshCadence.allCases.map(\.seconds), [5, 15, 30, 60, 300])
     }
 
     func testCadencePersistsInVersionedPreferenceAndPublishesChange() {
@@ -43,7 +43,7 @@ final class LocalRefreshSettingsStoreTests: XCTestCase {
 
         for value in invalidValues {
             defaults.set(Data(value.utf8), forKey: LocalRefreshSettingsStore.storageKey)
-            XCTAssertEqual(LocalRefreshSettingsStore(defaults: defaults).cadence, .fiveSeconds)
+            XCTAssertEqual(LocalRefreshSettingsStore(defaults: defaults).cadence, .oneMinute)
         }
     }
 }

@@ -117,6 +117,23 @@ struct HistoricalUsageTrendStoreTests {
         #expect(removed.revision == 2)
     }
 
+    @Test("an observed zero is not rewritten on every later refresh")
+    func repeatedMissingModelDoesNotAddRevisions() throws {
+        let store = try HistoricalUsageTrendStore.inMemory()
+        let day = try period(2026, 7, 10, calendar: calendar(timeZone: "UTC"))
+        let kept = try sample(period: day, coverage: .model("retained"), input: 10)
+        let removed = try sample(period: day, coverage: .model("removed"), input: 5)
+        let end = day.window.end.addingTimeInterval(60)
+        try store.record([kept, removed], now: end)
+        for minute in 1...5 {
+            try store.record([kept], now: end.addingTimeInterval(Double(minute) * 60))
+        }
+
+        let current = observations(in: try #require(store.buckets(for: [day]).first))
+        let zero = try #require(current.first { $0.sample.coverage == .model("removed") })
+        #expect(zero.revision == 2)
+    }
+
     @Test("a completely empty successful scope replaces prior usage with observed zero")
     func emptyScopeBecomesObservedZero() throws {
         let store = try HistoricalUsageTrendStore.inMemory()
