@@ -365,7 +365,7 @@ public enum CustomUsageAggregator {
                             discardingOverlongLine = false
                             lineNumber += 1
                         } else {
-                            try consumeLine()
+                            try autoreleasepool { try consumeLine() }
                         }
                     } else if !discardingOverlongLine {
                         if line.count == maximumLineBytes {

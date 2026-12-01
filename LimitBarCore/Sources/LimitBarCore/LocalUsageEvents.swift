@@ -38,22 +38,25 @@ public enum ClaudeUsageEventParser {
         var events: [DerivedUsageEvent] = []
         let marker = Data("\"usage\"".utf8)
         for line in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
-            guard line.range(of: marker) != nil,
-                  let object = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
-                  object["type"] as? String == "assistant",
-                  let message = object["message"] as? [String: Any],
-                  let usage = message["usage"] as? [String: Any],
-                  let stamp = (object["timestamp"] as? String).flatMap(parseUsageTimestamp),
-                  let model = message["model"] as? String, !model.isEmpty, model != syntheticModel else { continue }
-            let messageID = message["id"] as? String
-            let requestID = object["requestId"] as? String
-            let key = messageID == nil && requestID == nil ? nil : "\(messageID ?? ""):\(requestID ?? "")"
-            if let event = event(stamp, String(model.prefix(200)), usage, key) { events.append(event) }
-            let iterations = usage["iterations"] as? [[String: Any]] ?? []
-            for (index, iteration) in iterations.enumerated() where iteration["type"] as? String == "advisor_message" {
-                guard let advisor = iteration["model"] as? String, !advisor.isEmpty, advisor != syntheticModel,
-                      let event = event(stamp, String(advisor.prefix(200)), iteration, key.map { "\($0):advisor:\(index)" }) else { continue }
-                events.append(event)
+            // Each line makes many Foundation objects. The pool frees them per line instead of per file.
+            autoreleasepool {
+                guard line.range(of: marker) != nil,
+                      let object = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
+                      object["type"] as? String == "assistant",
+                      let message = object["message"] as? [String: Any],
+                      let usage = message["usage"] as? [String: Any],
+                      let stamp = (object["timestamp"] as? String).flatMap(parseUsageTimestamp),
+                      let model = message["model"] as? String, !model.isEmpty, model != syntheticModel else { return }
+                let messageID = message["id"] as? String
+                let requestID = object["requestId"] as? String
+                let key = messageID == nil && requestID == nil ? nil : "\(messageID ?? ""):\(requestID ?? "")"
+                if let event = event(stamp, String(model.prefix(200)), usage, key) { events.append(event) }
+                let iterations = usage["iterations"] as? [[String: Any]] ?? []
+                for (index, iteration) in iterations.enumerated() where iteration["type"] as? String == "advisor_message" {
+                    guard let advisor = iteration["model"] as? String, !advisor.isEmpty, advisor != syntheticModel,
+                          let event = event(stamp, String(advisor.prefix(200)), iteration, key.map { "\($0):advisor:\(index)" }) else { continue }
+                    events.append(event)
+                }
             }
         }
         return events
@@ -144,10 +147,12 @@ public enum CodexUsageEventParser {
         var events: [DerivedUsageEvent] = []
         let markers = ["session_meta", "turn_context", "token_usage_record", "token_count"].map { Data($0.utf8) }
         for line in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
-            guard markers.contains(where: { line.range(of: $0) != nil }),
-                  let object = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
-                  let payload = object["payload"] as? [String: Any] else { continue }
-            events.append(contentsOf: process(object, payload, &state))
+            autoreleasepool {
+                guard markers.contains(where: { line.range(of: $0) != nil }),
+                      let object = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
+                      let payload = object["payload"] as? [String: Any] else { return }
+                events.append(contentsOf: process(object, payload, &state))
+            }
         }
         return events
     }
