@@ -334,6 +334,12 @@ public final class HistoricalUsageTrendStore {
             let current = try observations(for: scope.period, provider: scope.provider, includeSuperseded: false)
                 .filter { $0.sample.source == scope.source }
             for previous in current where !incoming.contains(identity(of: previous.sample)) {
+                let lifecycle: HistoricalUsageObservationLifecycle = now >= previous.sample.period.window.end ? .final : .provisional
+                // Already an observed zero in the same state: writing another revision only bloats the table.
+                if previous.lifecycle == lifecycle,
+                   previous.sample.tokenUsage.totalTokens == 0,
+                   previous.sample.providerReportedCost == nil,
+                   previous.sample.calculatedCost == nil { continue }
                 let zero = try HistoricalUsageTrendSample(
                     provider: previous.sample.provider,
                     source: previous.sample.source,

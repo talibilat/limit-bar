@@ -49,7 +49,17 @@ public struct MeasuredQuotaObservation: Equatable, Sendable {
     public let normalizationVersion: QuotaObservationNormalizationVersion
     public var interpretationVersion: QuotaObservationInterpretationVersion { .init(derivedFrom: source) }
 
-    public var stableIdentity: QuotaObservationIdentity {
+    /// Computed once in `init`. Sorting calls this many times, and each call hashes the reading.
+    public let stableIdentity: QuotaObservationIdentity
+
+    private static func makeStableIdentity(
+        identity: QuotaWindowIdentity,
+        percentageUsed: Double,
+        observedAt: Date,
+        source: QuotaObservationSource,
+        normalizationVersion: QuotaObservationNormalizationVersion,
+        interpretationVersion: QuotaObservationInterpretationVersion
+    ) -> QuotaObservationIdentity {
         var content = Data()
         content.appendLengthPrefixed(normalizationVersion.rawValue)
         content.appendLengthPrefixed(interpretationVersion.rawValue)
@@ -59,8 +69,11 @@ public struct MeasuredQuotaObservation: Equatable, Sendable {
         content.appendCanonicalDouble(observedAt.timeIntervalSince1970)
         content.appendCanonicalDouble(percentageUsed)
         content.appendLengthPrefixed(source.rawValue)
-        let digest = SHA256.hash(data: content).map { String(format: "%02x", $0) }.joined()
-        return QuotaObservationIdentity(version: .normalizedQuotaObservationV1, digest: digest)
+        let digits = Array("0123456789abcdef".utf8)
+        var hex = [UInt8]()
+        hex.reserveCapacity(64)
+        for byte in SHA256.hash(data: content) { hex.append(digits[Int(byte >> 4)]); hex.append(digits[Int(byte & 15)]) }
+        return QuotaObservationIdentity(version: .normalizedQuotaObservationV1, digest: String(decoding: hex, as: UTF8.self))
     }
 
     public init(
@@ -81,6 +94,14 @@ public struct MeasuredQuotaObservation: Equatable, Sendable {
         self.observedAt = observedAt
         self.source = source
         self.normalizationVersion = .quotaObservationNormalizationV1
+        self.stableIdentity = Self.makeStableIdentity(
+            identity: identity,
+            percentageUsed: self.percentageUsed,
+            observedAt: observedAt,
+            source: source,
+            normalizationVersion: self.normalizationVersion,
+            interpretationVersion: .init(derivedFrom: source)
+        )
     }
 }
 

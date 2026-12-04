@@ -8,11 +8,13 @@ enum LocalRefreshCadence: Int, CaseIterable {
     case fiveSeconds = 5
     case fifteenSeconds = 15
     case thirtySeconds = 30
+    case oneMinute = 60
+    case fiveMinutes = 300
 
     var seconds: TimeInterval { TimeInterval(rawValue) }
 
     var displayName: String {
-        "Every \(rawValue) seconds"
+        rawValue >= 60 ? "Every \(rawValue / 60) minute\(rawValue == 60 ? "" : "s")" : "Every \(rawValue) seconds"
     }
 }
 
@@ -39,7 +41,7 @@ struct LocalRefreshSettingsStore {
                   let envelope = try? JSONDecoder().decode(Envelope.self, from: data),
                   envelope.version == Self.currentVersion,
                   let cadence = LocalRefreshCadence(rawValue: envelope.cadenceSeconds) else {
-                return .fiveSeconds
+                return .oneMinute
             }
             return cadence
         }

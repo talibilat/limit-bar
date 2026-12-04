@@ -116,9 +116,7 @@ public enum CollectorSchemaV1 {
     }
 
     public static func parseTimestamp(_ text: String) -> Date? {
-        let fractionalFormatter = ISO8601DateFormatter()
-        fractionalFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return fractionalFormatter.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+        SharedISO8601.fractional.date(from: text) ?? SharedISO8601.plain.date(from: text)
     }
 
     private static func object(for event: CollectorEventV1) -> [String: Any] {
