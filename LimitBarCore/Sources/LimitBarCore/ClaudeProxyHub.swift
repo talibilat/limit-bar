@@ -12,16 +12,23 @@ public struct ClaudeHubAccount: Equatable, Sendable, Identifiable {
     public let isDisabled: Bool
     public let windows: [LiveLimitWindow]
     public let observedAt: Date?
+    /// Plan name such as "Max 5x", when the hub records it.
+    public let plan: String?
+    /// Why no limits are shown, such as an expired login. Nil when limits loaded.
+    public let note: String?
 
-    public init(email: String, isDisabled: Bool, windows: [LiveLimitWindow], observedAt: Date?) {
+    public init(email: String, isDisabled: Bool, windows: [LiveLimitWindow], observedAt: Date?,
+                plan: String? = nil, note: String? = nil) {
         self.id = email
         self.email = email
         self.isDisabled = isDisabled
         self.windows = windows
         self.observedAt = observedAt
+        self.plan = plan
+        self.note = note
     }
 
-    /// False until a message has passed through the account. Never shown as zero.
+    /// False until limits are known. Never shown as zero.
     public var hasUsageData: Bool { !windows.isEmpty }
 }
 
@@ -200,5 +207,127 @@ public enum ClaudeProxyHub {
         default:
             return .failed("The Claude hub answered with an unexpected status (\(response.statusCode)).")
         }
+    }
+}
+
+// MARK: Logins read straight from the hub's own files
+
+/// One Claude login the hub saved in `~/.cli-proxy-api`. LimitBar only reads it,
+/// never refreshes or rewrites it, because the hub owns the login.
+public struct ClaudeHubLocalLogin: Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
+    public let email: String
+    public let accessToken: String
+    public let isDisabled: Bool
+    public let expiresAt: Date?
+    public let rateLimitTier: String?
+
+    public init(email: String, accessToken: String, isDisabled: Bool, expiresAt: Date?, rateLimitTier: String?) {
+        self.email = email
+        self.accessToken = accessToken
+        self.isDisabled = isDisabled
+        self.expiresAt = expiresAt
+        self.rateLimitTier = rateLimitTier
+    }
+
+    /// "default_claude_max_5x" becomes "Max 5x".
+    public var planName: String? {
+        guard let tier = rateLimitTier?.lowercased() else { return nil }
+        if let range = tier.range(of: "max") {
+            let multiplier = tier[range.upperBound...].trimmingCharacters(in: CharacterSet(charactersIn: "_"))
+            return multiplier.isEmpty ? "Max" : "Max \(multiplier)"
+        }
+        if tier.contains("pro") { return "Pro" }
+        return nil
+    }
+
+    /// Subscription type used to decide whether per-model limits are shown.
+    var subscriptionType: String? {
+        guard let tier = rateLimitTier?.lowercased() else { return nil }
+        if tier.contains("max") { return "max" }
+        if tier.contains("pro") { return "pro" }
+        return nil
+    }
+
+    public var description: String { "ClaudeHubLocalLogin(\(email), token: <redacted>)" }
+    public var debugDescription: String { description }
+}
+
+public enum ClaudeHubLocalFiles {
+    public static var defaultDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cli-proxy-api", isDirectory: true)
+    }
+
+    /// Nil for files that are not Claude logins or have no token.
+    public static func parseLogin(_ data: Data) -> ClaudeHubLocalLogin? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              (root["type"] as? String)?.lowercased() == "claude",
+              let token = root["access_token"] as? String, !token.isEmpty else { return nil }
+        let email = (root["email"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Unnamed account"
+        let iso = ISO8601DateFormatter()
+        let isoFractional = ISO8601DateFormatter()
+        isoFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let expires = (root["expired"] as? String).flatMap { iso.date(from: $0) ?? isoFractional.date(from: $0) }
+        return ClaudeHubLocalLogin(
+            email: email,
+            accessToken: token,
+            isDisabled: root["disabled"] as? Bool ?? false,
+            expiresAt: expires,
+            rateLimitTier: root["rate_limit_tier"] as? String
+        )
+    }
+
+    /// Claude logins in the hub folder, sorted by email. Empty when there is no hub.
+    public static func load(directory: URL = defaultDirectory) -> [ClaudeHubLocalLogin] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        return names.filter { $0.hasSuffix(".json") }
+            .compactMap { name -> ClaudeHubLocalLogin? in
+                guard let data = FileManager.default.contents(atPath: directory.appendingPathComponent(name).path),
+                      data.count < 1_000_000 else { return nil }
+                return parseLogin(data)
+            }
+            .sorted { $0.email.localizedCaseInsensitiveCompare($1.email) == .orderedAscending }
+    }
+
+    /// Asks Anthropic for each login's limits, the same request the normal Claude row makes.
+    public static func fetch(
+        logins: [ClaudeHubLocalLogin],
+        client: any ClaudeRateLimitsFetching,
+        now: Date = Date()
+    ) async -> ClaudeHubState {
+        var accounts: [ClaudeHubAccount] = []
+        for login in logins {
+            if Task.isCancelled { return .loading }
+            if let expires = login.expiresAt, expires <= now {
+                accounts.append(account(login, windows: [], observedAt: nil,
+                                        note: "The hub has not renewed this login yet. It usually does within a few minutes."))
+                continue
+            }
+            switch await client.fetchRateLimits(accessToken: login.accessToken) {
+            case let .success(snapshot):
+                let windows = snapshot.displayLimits(forSubscriptionType: login.subscriptionType).map { limit in
+                    LiveLimitWindow(
+                        id: "hub-\(login.email)-\(limit.kind)-\(limit.scopeDisplayName ?? "all")",
+                        label: limit.displayLabel,
+                        usedPercent: limit.percentUsed,
+                        resetsAt: limit.resetsAt
+                    )
+                }
+                accounts.append(account(login, windows: windows, observedAt: snapshot.fetchedAt,
+                                        note: windows.isEmpty ? "Anthropic returned no limits for this account." : nil))
+            case .failure(.expiredLogin):
+                accounts.append(account(login, windows: [], observedAt: nil,
+                                        note: "The hub has not renewed this login yet. It usually does within a few minutes."))
+            case .failure(.cancelled):
+                return .loading
+            case let .failure(failure):
+                accounts.append(account(login, windows: [], observedAt: nil, note: failure.displayText))
+            }
+        }
+        return .loaded(accounts: accounts, fetchedAt: now)
+    }
+
+    private static func account(_ login: ClaudeHubLocalLogin, windows: [LiveLimitWindow], observedAt: Date?, note: String?) -> ClaudeHubAccount {
+        ClaudeHubAccount(email: login.email, isDisabled: login.isDisabled, windows: windows,
+                         observedAt: observedAt, plan: login.planName, note: note)
     }
 }

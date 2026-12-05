@@ -236,7 +236,9 @@ struct AccountsSettingsPage: View {
         }
         var detail = "Claude accounts in your local CLIProxyAPI hub"
         if case let .loaded(accounts, fetchedAt) = hub.state {
-            detail = "\(accounts.count) Claude account\(accounts.count == 1 ? "" : "s") · Fetched \(fetchedAt.formatted(date: .omitted, time: .shortened))"
+            detail = "\(accounts.count) Claude account\(accounts.count == 1 ? "" : "s")"
+                + (hub.usesLocalFiles ? " found on this Mac, no key needed" : "")
+                + " · Fetched \(fetchedAt.formatted(date: .omitted, time: .shortened))"
         } else if let message = hub.state.message {
             detail = message
         }
@@ -247,7 +249,7 @@ struct AccountsSettingsPage: View {
             } else {
                 Button("Update…") { showsHubSheet = true }
                     .buttonStyle(SettingsButtonStyle(.normal))
-                Button(hub.isRefreshing ? "Refreshing…" : "Refresh") { Task { await hub.refresh() } }
+                Button(hub.isRefreshing ? "Refreshing…" : "Refresh") { Task { await hub.refresh(force: true) } }
                     .buttonStyle(SettingsButtonStyle(.normal))
                     .disabled(hub.isRefreshing)
             }

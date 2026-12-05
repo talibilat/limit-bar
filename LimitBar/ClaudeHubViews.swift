@@ -13,8 +13,32 @@ final class ClaudeHubModel {
     private var gate = ClaudeHubAuthGate()
     let settings = ClaudeHubSettings()
 
-    func refresh() async {
+    private var lastLocalFetch: Date?
+    /// The usage endpoint rate-limits, so each hub account is asked at most this often.
+    private let localMinimumInterval: TimeInterval = 120
+    private let usageClient = ClaudeOAuthUsageClient(httpClient: URLSessionHTTPClient())
+
+    /// True when the hub's own login files were found on this Mac.
+    private(set) var usesLocalFiles = false
+
+    func refresh(force: Bool = false) async {
         guard !isRefreshing else { return }
+        // First choice: read each account's login from the hub's folder and ask
+        // Anthropic directly, the same way the normal Claude row works. No key needed.
+        let logins = ClaudeHubLocalFiles.load()
+        if !logins.isEmpty {
+            usesLocalFiles = true
+            if !force, let last = lastLocalFetch, Date().timeIntervalSince(last) < localMinimumInterval,
+               case .loaded = state { return }
+            isRefreshing = true
+            defer { isRefreshing = false }
+            let result = await ClaudeHubLocalFiles.fetch(logins: logins, client: usageClient)
+            if case .loaded = result { lastLocalFetch = Date() }
+            if result != .loading { state = result }
+            return
+        }
+        usesLocalFiles = false
+        // Fallback: a hub on another machine, read through its management key.
         guard let configuration = settings.configuration() else {
             state = .notConfigured
             return
@@ -61,9 +85,13 @@ struct ClaudeHubSectionView: View {
     let state: ClaudeHubState
 
     var body: some View {
+        if state != .notConfigured { content }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Claude (hub)")
+                Text("Claude (CLI proxy)")
                     .font(.headline)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -89,7 +117,7 @@ struct ClaudeHubSectionView: View {
                 }
                 ForEach(accounts) { account in
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("\(account.email) · from the hub" + (account.isDisabled ? " · disabled" : ""))
+                        Text(account.email + (account.plan.map { " · \($0)" } ?? "") + (account.isDisabled ? " · turned off in the hub" : ""))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         if account.hasUsageData {
@@ -107,14 +135,14 @@ struct ClaudeHubSectionView: View {
                                 )
                             }
                         } else {
-                            Text("No data yet. Limits appear after a message passes through this account.")
+                            Text(account.note ?? "No data yet. Limits appear after a message passes through this account.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
                 if !accounts.isEmpty {
-                    Text("If one of these is also your Claude Code login, it shows in both lists.")
+                    Text("These are the accounts your CLI proxy uses. If one is also your normal Claude login, it shows in both places.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
