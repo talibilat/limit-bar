@@ -233,38 +233,30 @@ struct ClaudeRateLimitsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Spacer()
-                if loginController.isLoggingIn {
-                    ProgressView()
+        VStack(alignment: .leading, spacing: showsAnalysis ? 12 : 2) {
+            if showsAnalysis {
+                HStack {
+                    Spacer()
+                    refreshControls
+                }
+            } else {
+                CompactSectionHeader(title: "Claude", detail: planDetail) {
+                    refreshControls
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 11))
                         .controlSize(.small)
-                    Text("Signing In...")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Button("Cancel Sign-In") {
-                        loginTask?.cancel()
-                    }
-                    .accessibilityIdentifier("claude-cancel-login")
-                } else {
-                    Button(refreshButtonTitle) {
-                        loginTask = Task {
-                            defer { loginTask = nil }
-                            await loginController.refresh(model: model)
-                            guard !Task.isCancelled else { return }
-                            onActionCompleted()
-                        }
-                    }
-                    .disabled(model.isRefreshing)
-                    .accessibilityIdentifier("claude-refresh")
                 }
             }
 
             switch model.state {
             case .loading:
-                ProgressView("Loading Claude rate limits")
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 24)
+                if showsAnalysis {
+                    ProgressView("Loading Claude rate limits")
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 24)
+                } else {
+                    ProgressView().controlSize(.small).padding(.vertical, 4)
+                }
             case .notConnected:
                 VStack(alignment: .leading, spacing: 8) {
                     Text("No active Claude Code login found. Select Refresh to sign in through Claude in your browser.")
@@ -305,7 +297,7 @@ struct ClaudeRateLimitsView: View {
                 }
             case let .loaded(snapshot, subscription):
                 let displayed = snapshot.displayLimits(forSubscriptionType: subscription)
-                VStack(spacing: 10) {
+                VStack(spacing: showsAnalysis ? 10 : 0) {
                     ForEach(Array(displayed.enumerated()), id: \.offset) { _, limit in
                         PercentRateLimitRowView(
                             label: limit.displayLabel,
@@ -415,6 +407,37 @@ struct ClaudeRateLimitsView: View {
 
     private var selectedExplanation: ClaudeQuotaExplanationState {
         selectedSelection?.state ?? .unavailable(.insufficientObservations)
+    }
+
+    @ViewBuilder
+    private var refreshControls: some View {
+        if loginController.isLoggingIn {
+            ProgressView()
+                .controlSize(.small)
+            Text("Signing In...")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button("Cancel Sign-In") {
+                loginTask?.cancel()
+            }
+            .accessibilityIdentifier("claude-cancel-login")
+        } else {
+            Button(refreshButtonTitle) {
+                loginTask = Task {
+                    defer { loginTask = nil }
+                    await loginController.refresh(model: model)
+                    guard !Task.isCancelled else { return }
+                    onActionCompleted()
+                }
+            }
+            .disabled(model.isRefreshing)
+            .accessibilityIdentifier("claude-refresh")
+        }
+    }
+
+    private var planDetail: String? {
+        guard case let .loaded(_, subscription) = model.state, let subscription, !subscription.isEmpty else { return nil }
+        return "Your login · " + subscription.capitalized
     }
 
     private var intervalSelection: Binding<String?> {

@@ -89,65 +89,50 @@ struct ClaudeHubSectionView: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Claude (CLI proxy)")
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if case let .loaded(_, fetchedAt) = state {
-                    Text("Fetched \(fetchedAt.formatted(date: .omitted, time: .shortened))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            if case .loading = state {
+        VStack(alignment: .leading, spacing: 8) {
+            switch state {
+            case .loading:
+                CompactSectionHeader(title: "Claude · CLI proxy")
                 ProgressView().controlSize(.small)
-            }
-            if let message = state.message {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if case let .loaded(accounts, _) = state {
+            case let .loaded(accounts, _):
                 if accounts.isEmpty {
-                    Text("The hub has no Claude accounts.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    CompactSectionHeader(title: "Claude · CLI proxy")
+                    note("The proxy has no Claude accounts signed in.")
                 }
                 ForEach(accounts) { account in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(account.email + (account.plan.map { " · \($0)" } ?? "") + (account.isDisabled ? " · turned off in the hub" : ""))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 0) {
+                        CompactSectionHeader(title: "Claude · CLI proxy", detail: detail(for: account))
                         if account.hasUsageData {
                             ForEach(account.windows) { window in
-                                PercentRateLimitRowView(
+                                CompactLimitRow(
                                     label: window.label,
                                     percentUsed: window.usedPercent,
-                                    severity: .unknown,
-                                    resetsAt: window.resetsAt,
-                                    isActive: false,
-                                    insight: nil,
-                                    anomaly: nil,
-                                    insightsStorageAvailable: false,
-                                    showsAnalysis: false
+                                    color: LimitColor.forUsed(window.usedPercent),
+                                    resetsAt: window.resetsAt
                                 )
                             }
                         } else {
-                            Text(account.note ?? "No data yet. Limits appear after a message passes through this account.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            note(account.note ?? "No data yet. Limits appear after a message passes through this account.")
                         }
                     }
                 }
-                if !accounts.isEmpty {
-                    Text("These are the accounts your CLI proxy uses. If one is also your normal Claude login, it shows in both places.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
+            default:
+                CompactSectionHeader(title: "Claude · CLI proxy")
+                if let message = state.message { note(message) }
             }
         }
+    }
+
+    private func detail(for account: ClaudeHubAccount) -> String {
+        ([account.email, account.plan, account.isDisabled ? "turned off" : nil] as [String?])
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

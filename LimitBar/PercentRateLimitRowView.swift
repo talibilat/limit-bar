@@ -15,6 +15,10 @@ struct PercentRateLimitRowView: View {
     var showsAnalysis = true
 
     var body: some View {
+        if showsAnalysis { card } else { CompactLimitRow(label: label, percentUsed: percentUsed, color: usageColor, resetsAt: resetsAt, isActive: isActive) }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(label)
@@ -110,14 +114,116 @@ struct PercentRateLimitRowView: View {
         return minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
     }
 
-    private var usageColor: Color {
-        if severity == .exceeded || percentUsed >= 90 {
-            return .red
-        }
-        if severity == .warning || percentUsed >= 70 {
-            return .yellow
-        }
+    private var usageColor: Color { LimitColor.forUsed(percentUsed, severity: severity) }
+}
+
+/// Same thresholds as the full cards: yellow from 70% used, red from 90%.
+enum LimitColor {
+    static func forUsed(_ percentUsed: Double, severity: ClaudeRateLimitSeverity = .unknown) -> Color {
+        if severity == .exceeded || percentUsed >= 90 { return .red }
+        if severity == .warning || percentUsed >= 70 { return .yellow }
         return .green
+    }
+}
+
+/// One thin line per limit for the menu-bar popover: label, bar, amount left, reset.
+struct CompactLimitRow: View {
+    let label: String
+    let percentUsed: Double
+    let color: Color
+    let resetsAt: Date?
+    var isActive = false
+
+    private var percentLeft: Int { Int(max(0, 100 - percentUsed).rounded(.down)) }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 4) {
+                Text(label)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(.primary.opacity(0.85))
+                if isActive {
+                    Circle().fill(.blue).frame(width: 5, height: 5)
+                        .accessibilityLabel("Active")
+                }
+            }
+            .frame(width: 128, alignment: .leading)
+            .help(label)
+
+            CompactLimitBar(fraction: min(max(percentUsed, 0), 100) / 100, color: color)
+
+            Text("\(percentLeft)% left")
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(minWidth: 66, alignment: .trailing)
+
+            Text(resetsAt.map { Self.shortReset(now: Date(), resetsAt: $0) } ?? "")
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 50, alignment: .trailing)
+                .help(resetsAt.map { "Resets \(RateLimitTimeFormatting.remainingText(now: Date(), resetsAt: $0))" } ?? "")
+        }
+        .font(.system(size: 12))
+        .frame(height: 22)
+    }
+
+    /// "3h 10m" under a day, "2d 4h" beyond. The full time is in the tooltip.
+    static func shortReset(now: Date, resetsAt: Date) -> String {
+        let seconds = resetsAt.timeIntervalSince(now)
+        guard seconds >= 24 * 3600 else { return RateLimitTimeFormatting.remainingText(now: now, resetsAt: resetsAt) }
+        let hours = Int(seconds / 3600)
+        return hours % 24 == 0 ? "\(hours / 24)d" : "\(hours / 24)d \(hours % 24)h"
+    }
+}
+
+struct CompactLimitBar: View {
+    let fraction: Double
+    let color: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.18))
+                Capsule().fill(color).frame(width: proxy.size.width * fraction)
+            }
+        }
+        .frame(height: 4)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Provider name on the left, plan or account on the right, with optional controls.
+struct CompactSectionHeader<Trailing: View>: View {
+    let title: String
+    var detail: String?
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+            Spacer(minLength: 8)
+            if let detail {
+                Text(detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            trailing()
+        }
+        .padding(.bottom, 2)
+    }
+}
+
+extension CompactSectionHeader where Trailing == EmptyView {
+    init(title: String, detail: String? = nil) {
+        self.init(title: title, detail: detail) { EmptyView() }
     }
 }
 

@@ -155,53 +155,44 @@ struct LiveLimitsSectionView: View {
     let state: LiveLimitsState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(provider.displayName)
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if case let .loaded(_, plan, fetchedAt) = state {
-                    Text([plan.map { "Plan: \($0)" }, "Fetched \(fetchedAt.formatted(date: .omitted, time: .shortened))"].compactMap { $0 }.joined(separator: " · "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            CompactSectionHeader(title: provider.displayName, detail: planDetail)
             switch state {
             case .loading:
-                ProgressView().controlSize(.small)
+                ProgressView().controlSize(.small).padding(.vertical, 4)
             case .unavailable(let message):
                 Text(message)
-                    .font(.caption)
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if provider == .codex {
                     Button("Log in to Codex Again") { CodexLoginLauncher.openLogin() }
                         .controlSize(.small)
+                        .padding(.top, 4)
                 }
             case .loaded(let groups, _, _):
                 ForEach(groups) { group in
-                    VStack(alignment: .leading, spacing: 8) {
-                        if let title = group.title {
-                            Text(title)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                        ForEach(group.windows) { window in
-                            PercentRateLimitRowView(
-                                label: window.label,
-                                percentUsed: window.usedPercent,
-                                severity: .unknown,
-                                resetsAt: window.resetsAt,
-                                isActive: false,
-                                insight: nil,
-                                anomaly: nil,
-                                insightsStorageAvailable: false,
-                                showsAnalysis: false
-                            )
-                        }
+                    if let title = group.title {
+                        Text(title)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 4)
+                    }
+                    ForEach(group.windows) { window in
+                        CompactLimitRow(
+                            label: window.label,
+                            percentUsed: window.usedPercent,
+                            color: LimitColor.forUsed(window.usedPercent),
+                            resetsAt: window.resetsAt
+                        )
                     }
                 }
             }
         }
+    }
+
+    private var planDetail: String? {
+        guard case let .loaded(_, plan, _) = state, let plan, !plan.isEmpty else { return nil }
+        return plan.capitalized
     }
 }
