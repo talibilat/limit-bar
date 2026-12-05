@@ -5,6 +5,7 @@ struct RateLimitView: View {
     let state: LimitBarState
     let pricingTable: PricingTable
     @State private var liveLimits = LiveLimitsModel.shared
+    @State private var hub = ClaudeHubModel.shared
 
     var body: some View {
         ScrollView {
@@ -27,6 +28,8 @@ struct RateLimitView: View {
                     )
                 }
 
+                ClaudeHubSectionView(state: hub.state)
+
                 ForEach(LiveProvider.allCases, id: \.self) { provider in
                     LiveLimitsSectionView(provider: provider, state: liveLimits.states[provider] ?? .loading)
                 }
@@ -34,6 +37,7 @@ struct RateLimitView: View {
         }
         .scrollIndicators(.hidden)
         .task { await liveLimits.runWhileVisible() }
+        .task { await hub.runWhileVisible() }
     }
 
     private func sectionHeader(_ title: String) -> some View {
