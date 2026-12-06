@@ -6,10 +6,11 @@ LimitBar shows your AI coding limits in the Mac menu bar. Click the gauge to see
 
 ## Install
 
-[Download LimitBar for macOS](https://github.com/talibilat/limit-bar/releases/latest/download/LimitBar.dmg) from GitHub. LimitBar requires macOS 14 or later. The `v0.1.0` installer is for Apple silicon Macs.
+[Download LimitBar for macOS](https://github.com/talibilat/limit-bar/releases/latest/download/LimitBar.dmg) from GitHub. LimitBar requires macOS 14 or later. The installer is for Apple silicon Macs.
 
 1. Open `LimitBar.dmg` and drag **LimitBar** into **Applications**.
-2. Open **LimitBar** from **Applications**, then click the gauge in the menu bar.
+2. macOS blocks the app because it isn't signed with an Apple developer certificate yet. In Terminal, run `xattr -dr com.apple.quarantine /Applications/LimitBar.app`.
+3. Open **LimitBar** from **Applications**, then click the gauge in the menu bar.
 
 To upgrade, quit LimitBar first. Replace the old copy in **Applications**, then open the new one from there. Your settings and usage history are stored separately from the app. macOS may ask you to allow Keychain access again.
 
@@ -24,6 +25,10 @@ Use these steps to connect your accounts. To try changes that aren't in a releas
 3. If LimitBar shows **Connect**, click it and allow access when macOS asks. Signing in to Claude and letting LimitBar read that login are separate steps.
 
 If limits still don't appear, run `claude auth status` in Terminal to check which login the CLI sees. A browser sign-in to claude.ai on its own doesn't sign in the CLI.
+
+### Claude accounts in CLIProxyAPI
+
+If you use [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI), LimitBar reads the Claude logins it saves in `~/.cli-proxy-api`. Each account appears under **Claude (CLI proxy)** with its own session and weekly limits. There is nothing to set up. LimitBar only reads those files and never changes them.
 
 ### Other providers
 
