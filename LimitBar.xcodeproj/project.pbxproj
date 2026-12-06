@@ -17,6 +17,7 @@
 		AA0000000000000000000008 /* AnthropicRefreshService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000017 /* AnthropicRefreshService.swift */; };
 		AA0000000000000000000009 /* OpenAIRefreshService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000018 /* OpenAIRefreshService.swift */; };
 		AA000000000000000000000B /* ClaudeRateLimitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001A /* ClaudeRateLimitsView.swift */; };
+		AA00000000000000000008A1 /* ClaudeHubViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000008A0 /* ClaudeHubViews.swift */; };
 		AA000000000000000000000C /* CodexRateLimitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001B /* CodexRateLimitsView.swift */; };
 		AA000000000000000000000D /* RateLimitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001C /* RateLimitView.swift */; };
 		AA000000000000000000000E /* PercentRateLimitRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001D /* PercentRateLimitRowView.swift */; };
@@ -58,6 +59,7 @@
 		AA0000000000000000000017 /* AnthropicRefreshService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnthropicRefreshService.swift; sourceTree = "<group>"; };
 		AA0000000000000000000018 /* OpenAIRefreshService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIRefreshService.swift; sourceTree = "<group>"; };
 		AA000000000000000000001A /* ClaudeRateLimitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeRateLimitsView.swift; sourceTree = "<group>"; };
+		AA00000000000000000008A0 /* ClaudeHubViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeHubViews.swift; sourceTree = "<group>"; };
 		AA000000000000000000001B /* CodexRateLimitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexRateLimitsView.swift; sourceTree = "<group>"; };
 		AA000000000000000000001C /* RateLimitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RateLimitView.swift; sourceTree = "<group>"; };
 		AA000000000000000000001D /* PercentRateLimitRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PercentRateLimitRowView.swift; sourceTree = "<group>"; };
@@ -158,6 +160,7 @@
 				AA0000000000000000000017 /* AnthropicRefreshService.swift */,
 				AA0000000000000000000018 /* OpenAIRefreshService.swift */,
 				AA000000000000000000001A /* ClaudeRateLimitsView.swift */,
+				AA00000000000000000008A0 /* ClaudeHubViews.swift */,
 				AA000000000000000000001B /* CodexRateLimitsView.swift */,
 				AA000000000000000000001C /* RateLimitView.swift */,
 				AA000000000000000000001D /* PercentRateLimitRowView.swift */,
@@ -348,6 +351,7 @@
 				AA0000000000000000000008 /* AnthropicRefreshService.swift in Sources */,
 				AA0000000000000000000009 /* OpenAIRefreshService.swift in Sources */,
 				AA000000000000000000000B /* ClaudeRateLimitsView.swift in Sources */,
+				AA00000000000000000008A1 /* ClaudeHubViews.swift in Sources */,
 				AA000000000000000000000C /* CodexRateLimitsView.swift in Sources */,
 				AA000000000000000000000D /* RateLimitView.swift in Sources */,
 				AA000000000000000000000E /* PercentRateLimitRowView.swift in Sources */,

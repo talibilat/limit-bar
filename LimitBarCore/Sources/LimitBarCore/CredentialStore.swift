@@ -5,6 +5,8 @@ public enum CredentialKind: String, Codable, CaseIterable, Equatable, Sendable {
     case apiKey
     case accessToken
     case refreshToken
+    // CLIProxyAPI hub management key. Stored under .anthropic so it never collides with Claude API credentials.
+    case hubManagementKey
 }
 
 public struct CredentialKey: Codable, Equatable, Hashable, Sendable {

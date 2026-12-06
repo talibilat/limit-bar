@@ -39,6 +39,8 @@ struct AccountsSettingsPage: View {
     @State private var sheetTarget: SheetTarget?
     @State private var disconnectTarget: ProviderKind?
     private var live = LiveLimitsModel.shared
+    private var hub = ClaudeHubModel.shared
+    @State private var showsHubSheet = false
 
     init(state: LimitBarState, openSection: @escaping (SettingsSection) -> Void) {
         self.state = state
@@ -54,6 +56,8 @@ struct AccountsSettingsPage: View {
                         Divider()
                         liveRow(provider)
                     }
+                    Divider()
+                    hubRow
                 }
                 Text("LimitBar never stores these logins. To disconnect one, sign out in that tool.")
                     .font(.system(size: 12))
@@ -122,6 +126,7 @@ struct AccountsSettingsPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .providerRefreshHistoryDidChange)) { _ in
             Task { refreshHistory = await ProviderRefreshHistoryRepository.shared.summaries() }
         }
+        .sheet(isPresented: $showsHubSheet) { ClaudeHubSheet(model: hub) }
         .sheet(item: $sheetTarget) { target in
             AccountSheet(
                 provider: target.provider,
@@ -210,6 +215,40 @@ struct AccountsSettingsPage: View {
 
     private func runClaude(_ action: ClaudeLoginController.Action) {
         claudeLogin.start(action, model: state.claudeModel, onCompletion: state.claudeActionCompleted)
+    }
+
+    // MARK: Claude hub
+
+    private var hubRow: some View {
+        let status: (String, SettingsTone)
+        switch hub.state {
+        case .loading: status = ("Checking", .info)
+        case .notConfigured: status = ("Not connected", .neutral)
+        case .loaded: status = ("Connected", .positive)
+        case .authFailed: status = ("Key rejected", .warning)
+        case .unreachable, .failed: status = ("Unavailable", .warning)
+        }
+        var detail = "Claude accounts in your local CLIProxyAPI hub"
+        if case let .loaded(accounts, fetchedAt) = hub.state {
+            detail = "\(accounts.count) Claude account\(accounts.count == 1 ? "" : "s")"
+                + (hub.usesLocalFiles ? " found on this Mac, no key needed" : "")
+                + " · Fetched \(fetchedAt.formatted(date: .omitted, time: .shortened))"
+        } else if let message = hub.state.message {
+            detail = message
+        }
+        return accountRow(monogram: "CH", name: "Claude hub", status: status, detail: detail) {
+            if hub.state == .notConfigured {
+                Button("Set Up…") { showsHubSheet = true }
+                    .buttonStyle(SettingsButtonStyle(.primary))
+            } else {
+                Button("Update…") { showsHubSheet = true }
+                    .buttonStyle(SettingsButtonStyle(.normal))
+                Button(hub.isRefreshing ? "Refreshing…" : "Refresh") { Task { await hub.refresh(force: true) } }
+                    .buttonStyle(SettingsButtonStyle(.normal))
+                    .disabled(hub.isRefreshing)
+            }
+        }
+        .task { if hub.state == .loading { await hub.refresh() } }
     }
 
     // MARK: Live subscriptions

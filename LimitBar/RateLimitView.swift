@@ -5,17 +5,17 @@ struct RateLimitView: View {
     let state: LimitBarState
     let pricingTable: PricingTable
     @State private var liveLimits = LiveLimitsModel.shared
+    @State private var hub = ClaudeHubModel.shared
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("to see rate limit.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("rate-limit-placeholder")
 
                 if state.claudeModel.isPresent {
-                    sectionHeader("Claude")
                     ClaudeRateLimitsView(
                         model: state.claudeModel,
                         insights: state.quotaInsights,
@@ -28,19 +28,20 @@ struct RateLimitView: View {
                     )
                 }
 
+                if hub.state != .notConfigured {
+                    Divider()
+                    ClaudeHubSectionView(state: hub.state)
+                }
+
                 ForEach(LiveProvider.allCases, id: \.self) { provider in
+                    Divider()
                     LiveLimitsSectionView(provider: provider, state: liveLimits.states[provider] ?? .loading)
                 }
             }
         }
         .scrollIndicators(.hidden)
         .task { await liveLimits.runWhileVisible() }
-    }
-
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.headline)
-            .foregroundStyle(.secondary)
+        .task { await hub.runWhileVisible() }
     }
 }
 
