@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See your Claude Code and Codex limits, and when they reset, in the Mac menu bar.">
+  <title>LimitBar: see your AI limits in the Mac menu bar</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body class="meter-theme">
+<header style="position:sticky;top:0;z-index:50;background:rgba(11,12,11,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,0.08)">
+  <div style="max-width:1320px;margin:0 auto;padding:0 clamp(16px,3vw,32px);height:52px;display:flex;align-items:center;justify-content:space-between;gap:16px">
+    <div style="display:flex;align-items:center;gap:28px">
+      <a href="#top" style="display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;letter-spacing:-0.01em;min-height:44px">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.5" fill="#F2F2EE"></rect><path d="M5.6 17.4 A7.2 7.2 0 1 1 18.4 17.4" fill="none" stroke="#0B0C0B" stroke-width="1.8" stroke-linecap="round"></path><path d="M12 13.6 L15 9.4" stroke="#0B0C0B" stroke-width="1.8" stroke-linecap="round"></path><circle cx="12" cy="13.6" r="1.4" fill="#0B0C0B"></circle></svg>
+        LimitBar
+      </a>
+      <nav class="navlinks" aria-label="Main" style="display:flex;align-items:center;gap:24px;font-size:14px;color:#9A9C94">
+        <a class="navlink" href="#inside">Inside</a>
+        <a class="navlink" href="#privacy">Privacy</a>
+        <a class="navlink" href="#install">Install</a>
+        <a class="navlink" href="https://github.com/talibilat/limit-bar">GitHub ↗</a>
+      </nav>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <a href="#inside" aria-label="See the LimitBar popover" style="width:44px;height:36px;border-radius:9px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="mstroke" d="M4.64 18.25 A8.5 8.5 0 1 1 19.36 18.25" fill="none" stroke="#30D158" stroke-width="2.2" stroke-linecap="round"></path>
+          <g class="needle-a"><path d="M12 14 L12 7.6" stroke="#F2F2EE" stroke-width="2.2" stroke-linecap="round"></path></g>
+          <circle cx="12" cy="14" r="1.9" fill="#F2F2EE"></circle>
+        </svg>
+      </a>
+      <a class="btn btn-solid" href="https://github.com/talibilat/limit-bar/releases/latest/download/LimitBar.dmg" style="display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:9px;background:#F2F2EE;color:#0B0C0B;font-size:13.5px;font-weight:600">Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<section style="position:relative;overflow:hidden">
+  <div class="dots" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></div>
+  <div class="hero-content" style="position:relative;max-width:1320px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center">
+    <h1 style="margin:0;max-width:11em;font-weight:600;font-size:clamp(48px,8.4vw,128px);line-height:0.94;letter-spacing:-0.055em;text-wrap:balance">See the wall before you hit it.</h1>
+    <p style="margin:28px 0 0;max-width:40em;font-size:clamp(17px,1.5vw,20px);line-height:1.55;color:#9A9C94;text-wrap:pretty">See your AI subscription limits in one place, right from your Mac menu bar.</p>
+    <ul class="hero-providers" role="list" aria-label="Other supported providers">
+      <li><img src="providers/cursor.svg" width="24" height="24" alt="Cursor"></li>
+      <li><img src="providers/antigravity-color.svg" width="24" height="24" alt="Antigravity"></li>
+      <li><img src="providers/anthropic.svg" width="24" height="24" alt="Anthropic API"></li>
+      <li><img src="providers/openai.svg" width="24" height="24" alt="OpenAI API"></li>
+      <li><img src="providers/azure-color.svg" width="24" height="24" alt="Azure OpenAI"></li>
+    </ul>
+    <div style="margin-top:28px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px">
+      <a class="btn btn-solid" href="https://github.com/talibilat/limit-bar/releases/latest/download/LimitBar.dmg" style="display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:14px;background:#F2F2EE;color:#0B0C0B;font-size:15px;font-weight:600">Download for Mac <span aria-hidden="true">↓</span></a>
+      <a class="btn btn-line" href="https://github.com/talibilat/limit-bar" style="display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 24px;border-radius:14px;border:1px solid rgba(255,255,255,0.22);font-size:15px;font-weight:600">View on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+    <div role="img" aria-label="Sample session meter: percent left counts down from 100 to 0, turns yellow at 70 percent used and red at 90 percent, then resets." style="position:relative;width:100%;max-width:1120px;margin-top:clamp(64px,9vw,112px);text-align:left">
+      <div class="mbg" aria-hidden="true" style="position:absolute;left:10%;right:10%;top:18%;height:55%;border-radius:50%;opacity:0.13;filter:blur(90px);pointer-events:none"></div>
+      <div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;font-family:'Geist Mono',ui-monospace,monospace;font-size:13px;color:#9A9C94">
+        <span>Claude Code · Session (5 hours)</span>
+        <span class="mc" style="position:relative;display:block;width:150px;height:20px;text-align:right">
+          <span class="s1" style="position:absolute;right:0;top:0;opacity:1">On track</span>
+          <span class="s2" style="position:absolute;right:0;top:0;opacity:0">Plan around it</span>
+          <span class="s3" style="position:absolute;right:0;top:0;opacity:0">Nearly out</span>
+          <span class="s4" style="position:absolute;right:0;top:0;opacity:0">Limit reset</span>
+        </span>
+      </div>
+      <div class="mc meter-value" style="position:relative;margin-top:8px;display:flex;align-items:baseline;gap:0.08em;font-weight:300;font-size:clamp(112px,23vw,330px);line-height:0.86;letter-spacing:-0.065em;font-variant-numeric:tabular-nums">
+        <span class="count"></span><span style="font-size:0.24em;font-weight:400;letter-spacing:-0.02em;color:#C9CBC3">% left</span>
+      </div>
+      <div style="position:relative;margin-top:28px;height:14px;border-radius:7px;background:rgba(255,255,255,0.1);overflow:hidden">
+        <span class="bar" style="display:block;height:100%;width:38%;border-radius:7px"></span>
+        <span style="position:absolute;top:0;bottom:0;left:70%;width:2px;background:#0B0C0B"></span>
+        <span style="position:absolute;top:0;bottom:0;left:90%;width:2px;background:#0B0C0B"></span>
+      </div>
+      <div class="meter-ticks" style="position:relative;margin-top:12px;height:18px;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#9A9C94">
+        <span style="position:absolute;left:0">0% used</span>
+        <span class="tick-warning" style="position:absolute;left:70%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#FFD60A"></span>70%</span>
+        <span class="tick-danger" style="position:absolute;left:90%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#FF453A"></span>90%</span>
+        <span style="position:absolute;right:0">100%</span>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="inside" style="background:#121311;border-top:1px solid rgba(255,255,255,0.08)">
+  <div style="max-width:1320px;margin:0 auto;padding:clamp(80px,10vw,136px) clamp(20px,4vw,48px)">
+    <div style="text-align:center">
+      <p style="margin:0;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#7DDB9C">Click the gauge</p>
+      <h2 style="margin:18px auto 0;max-width:12em;font-weight:600;font-size:clamp(36px,5vw,72px);line-height:1;letter-spacing:-0.045em;text-wrap:balance">One click. Every limit.</h2>
+      <p style="margin:20px auto 0;max-width:34em;font-size:18px;line-height:1.55;color:#9A9C94;text-wrap:pretty">The full picture drops down from the menu bar. Turn on local alerts and macOS nudges you at the threshold you pick.</p>
+    </div>
+
+    <div class="mac-desktop">
+      <div class="mac-menu">
+        <div class="mac-menu-items" aria-hidden="true">
+          <svg width="14" height="16" viewBox="0 0 16 18" fill="currentColor"><path d="M11.2 3.1c.6-.7 1-1.6.9-2.6-.9.1-1.9.6-2.5 1.3-.6.6-1 1.5-.9 2.4 1 .1 1.9-.5 2.5-1.1ZM13 9.6c0-1.4.7-2.6 1.9-3.3-.7-1.1-1.9-1.7-3.2-1.7-1.3 0-2.2.7-3.1.7-.8 0-1.7-.7-2.9-.7C3.8 4.6 2 6.2 2 9.1c0 2.9 2.1 6.9 3.9 6.9.9 0 1.6-.6 2.8-.6s1.9.6 2.8.6c1.3 0 2.9-2.4 3.5-4.1-1.2-.5-2-1.4-2-2.3Z"/></svg>
+          <strong>Finder</strong>
+          <span class="mac-menu-extra">File</span><span class="mac-menu-extra">Edit</span><span class="mac-menu-extra">View</span><span class="mac-menu-extra">Go</span><span class="mac-menu-extra">Window</span><span class="mac-menu-extra">Help</span>
+        </div>
+        <div class="mac-tray">
+          <button class="mac-gauge" type="button" aria-label="Toggle LimitBar preview" aria-controls="mac-popover" aria-expanded="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.64 18.25 A8.5 8.5 0 1 1 19.36 18.25" fill="none" stroke="#FFD60A" stroke-width="2.2" stroke-linecap="round"></path><path d="M12 14 L17.4 10.2" stroke="#F2F2EE" stroke-width="2.2" stroke-linecap="round"></path><circle cx="12" cy="14" r="1.9" fill="#F2F2EE"></circle></svg>
+          </button>
+          <div class="mac-status" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 7a11.5 11.5 0 0 1 15 0M5 10a7.7 7.7 0 0 1 10 0m-7.5 3a3.8 3.8 0 0 1 5 0"/><circle cx="10" cy="16" r=".8" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="5.5" width="15.5" height="9" rx="2"/><rect x="3" y="7.5" width="11.5" height="5" rx=".8" fill="currentColor" stroke="none"/><path d="M18.5 8.5v3" stroke-linecap="round"/></svg>
+            <svg class="mac-control-center" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="3.5" width="15" height="5" rx="2.5"/><rect x="2.5" y="11.5" width="15" height="5" rx="2.5"/><circle cx="6" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="14" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg>
+            <span>9:41 AM</span>
+          </div>
+        </div>
+      </div>
+      <div class="mac-workspace">
+        <div class="mac-popover" id="mac-popover">
+          <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">LimitBar</div>
+          <div style="margin-top:4px;font-size:13px;color:#A1A1A6">Confirmed usage across connected providers</div>
+
+          <div role="tablist" aria-label="Popover tabs" style="margin-top:16px;display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(255,255,255,0.08)">
+            <button class="seg" role="tab" id="tab-rate" aria-selected="true" aria-controls="panel-rate" tabindex="0" type="button" style="flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:8px;font-size:12.5px;font-weight:500;">Rate Limit</button>
+            <button class="seg" role="tab" id="tab-analysis" aria-selected="false" aria-controls="panel-analysis" tabindex="-1" type="button" style="flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:8px;font-size:12.5px;font-weight:500;">Analysis</button>
+            <button class="seg" role="tab" id="tab-usage" aria-selected="false" aria-controls="panel-usage" tabindex="-1" type="button" style="flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:8px;font-size:12.5px;font-weight:500;">Usage</button>
+            <button class="seg" role="tab" id="tab-history" aria-selected="false" aria-controls="panel-history" tabindex="-1" type="button" style="flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:8px;font-size:12.5px;font-weight:500;">History</button>
+          </div>
+
+          <div id="panel-rate" role="tabpanel" aria-labelledby="tab-rate" tabindex="0" class="view" style="margin-top:18px;display:flex;flex-direction:column;gap:22px;flex:1">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span style="font-size:15px;font-weight:600">Claude</span><span style="font-size:12px;color:#A1A1A6">Pro</span></div>
+              <div style="display:flex;flex-direction:column;gap:14px">
+                <div class="quota-row" style="display:flex;align-items:center;gap:12px;font-size:13px">
+                  <span class="quota-label" style="flex:0 0 116px;color:#E5E5EA">Session (5 hours)</span>
+                  <span class="quota-track" style="flex:1 1 auto;min-width:40px;height:6px;border-radius:3px;background:rgba(255,255,255,0.14);overflow:hidden"><span class="fill" style="display:block;height:100%;border-radius:3px;width:76%;background:#FFD60A"></span></span>
+                  <span class="quota-left" style="flex:0 0 62px;text-align:right;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12.5px;color:#FFD60A">24% left</span>
+                  <span class="quota-reset" style="flex:0 0 48px;text-align:right;font-size:12px;color:#A1A1A6">2h 49m</span>
+                </div>
+                <div class="quota-row" style="display:flex;align-items:center;gap:12px;font-size:13px">
+                  <span class="quota-label" style="flex:0 0 116px;color:#E5E5EA">Weekly (all usage)</span>
+                  <span class="quota-track" style="flex:1 1 auto;min-width:40px;height:6px;border-radius:3px;background:rgba(255,255,255,0.14);overflow:hidden"><span class="fill" style="display:block;height:100%;border-radius:3px;width:36%;background:#30D158"></span></span>
+                  <span class="quota-left" style="flex:0 0 62px;text-align:right;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12.5px;color:#30D158">64% left</span>
+                  <span class="quota-reset" style="flex:0 0 48px;text-align:right;font-size:12px;color:#A1A1A6">3d 8h</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span style="font-size:15px;font-weight:600">Codex</span><span style="font-size:12px;color:#A1A1A6">Plus</span></div>
+              <div style="display:flex;flex-direction:column;gap:14px">
+                <div class="quota-row" style="display:flex;align-items:center;gap:12px;font-size:13px">
+                  <span class="quota-label" style="flex:0 0 116px;color:#E5E5EA">Session (5 hours)</span>
+                  <span class="quota-track" style="flex:1 1 auto;min-width:40px;height:6px;border-radius:3px;background:rgba(255,255,255,0.14);overflow:hidden"><span class="fill" style="display:block;height:100%;border-radius:3px;width:12%;background:#30D158"></span></span>
+                  <span class="quota-left" style="flex:0 0 62px;text-align:right;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12.5px;color:#30D158">88% left</span>
+                  <span class="quota-reset" style="flex:0 0 48px;text-align:right;font-size:12px;color:#A1A1A6">1h 15m</span>
+                </div>
+                <div class="quota-row" style="display:flex;align-items:center;gap:12px;font-size:13px">
+                  <span class="quota-label" style="flex:0 0 116px;color:#E5E5EA">Weekly</span>
+                  <span class="quota-track" style="flex:1 1 auto;min-width:40px;height:6px;border-radius:3px;background:rgba(255,255,255,0.14);overflow:hidden"><span class="fill" style="display:block;height:100%;border-radius:3px;width:47%;background:#30D158"></span></span>
+                  <span class="quota-left" style="flex:0 0 62px;text-align:right;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12.5px;color:#30D158">53% left</span>
+                  <span class="quota-reset" style="flex:0 0 48px;text-align:right;font-size:12px;color:#A1A1A6">4d 6h</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" tabindex="0" hidden class="view" style="margin-top:18px;display:flex;flex-direction:column;gap:12px;flex:1">
+            <div style="background:rgba(255,255,255,0.06);border-radius:14px;padding:14px 16px">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+                <span style="font-size:14px;font-weight:600">Claude · Session (5 hours)</span>
+                <span style="font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:13px;color:#FFD60A">24% left</span>
+              </div>
+              <div style="margin-top:10px;font-size:12.5px;line-height:1.5;color:#A1A1A6">Measured: 18 observations over 4h 05m.</div>
+              <div style="margin-top:4px;font-size:12.5px;line-height:1.5;color:#E5E5EA">Calculated: recent burn 7–9% per hour; exhaustion range 2h 40m–3h 25m.</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06);border-radius:14px;padding:14px 16px">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+                <span style="font-size:14px;font-weight:600">Codex · Session (5 hours)</span>
+                <span style="font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:13px;color:#30D158">88% left</span>
+              </div>
+              <div style="margin-top:10px;font-size:12.5px;line-height:1.5;color:#A1A1A6">Measured: 11 observations over 2h 30m.</div>
+              <div style="margin-top:4px;font-size:12.5px;line-height:1.5;color:#E5E5EA">Calculated: recent burn 1–2% per hour; exhaustion not projected before reset.</div>
+            </div>
+            <div style="margin-top:auto;font-size:12px;color:#A1A1A6">Longer evidence opens in its own window.</div>
+          </div>
+
+          <div id="panel-usage" role="tabpanel" aria-labelledby="tab-usage" tabindex="0" hidden class="view" style="margin-top:14px;display:flex;flex-direction:column;gap:12px;flex:1">
+            <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:#E5E5EA">
+              <span>Time window</span>
+              <span style="display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(255,255,255,0.08)">
+                <button class="seg" type="button" data-window="today" aria-pressed="true" style="min-height:44px;padding:0 14px;border:0;border-radius:8px;font-size:12.5px;font-weight:500;">Today</button>
+                <button class="seg" type="button" data-window="week" aria-pressed="false" style="min-height:44px;padding:0 14px;border:0;border-radius:8px;font-size:12.5px;font-weight:500;">Current Week</button>
+              </span>
+            </div>
+            <div style="border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span id="usage-provider" style="font-size:15px;font-weight:600">Anthropic</span>
+                <span style="font-size:11px;font-weight:500;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.1);color:#C7C7CC">Confirmed</span>
+              </div>
+              <div class="usage-model" style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px">
+                <div style="font-size:13.5px;font-weight:600" data-model-name>claude-fable-5</div>
+                <div style="margin-top:2px;font-size:12px;color:#A1A1A6" data-model-source>Local logs</div>
+                <div style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+                  <div style="background:rgba(255,255,255,0.06);border-radius:9px;padding:8px 10px"><div style="font-size:11px;color:#A1A1A6">In</div><div style="margin-top:2px;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12px" data-model-input>36,922,197</div></div>
+                  <div style="background:rgba(255,255,255,0.06);border-radius:9px;padding:8px 10px"><div style="font-size:11px;color:#A1A1A6">Out</div><div style="margin-top:2px;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12px" data-model-output>202,840</div></div>
+                  <div style="background:rgba(255,255,255,0.06);border-radius:9px;padding:8px 10px"><div style="font-size:11px;color:#A1A1A6">Total</div><div style="margin-top:2px;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12px" data-model-total>37,125,037</div></div>
+                </div>
+              </div>
+              <div class="usage-model" style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px">
+                <div style="font-size:13.5px;font-weight:600" data-model-name>claude-sonnet-5</div>
+                <div style="margin-top:2px;font-size:12px;color:#A1A1A6" data-model-source>Local logs</div>
+                <div style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+                  <div style="background:rgba(255,255,255,0.06);border-radius:9px;padding:8px 10px"><div style="font-size:11px;color:#A1A1A6">In</div><div style="margin-top:2px;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12px" data-model-input>38,061,232</div></div>
+                  <div style="background:rgba(255,255,255,0.06);border-radius:9px;padding:8px 10px"><div style="font-size:11px;color:#A1A1A6">Out</div><div style="margin-top:2px;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12px" data-model-output>109,704</div></div>
+                  <div style="background:rgba(255,255,255,0.06);border-radius:9px;padding:8px 10px"><div style="font-size:11px;color:#A1A1A6">Total</div><div style="margin-top:2px;font-family:'Geist Mono',ui-monospace,monospace;font-weight:600;font-size:12px" data-model-total>38,170,936</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden class="view" style="margin-top:18px;display:flex;flex-direction:column;flex:1">
+            <div style="font-size:15px;font-weight:600">Tokens per day</div>
+            <div style="margin-top:4px;font-size:12.5px;color:#A1A1A6">Last 15 days, stored on this Mac</div>
+            <div role="img" aria-label="Sample daily token totals. One day is missing, and today is still in progress." style="margin-top:22px;height:200px;display:flex;align-items:flex-end;gap:5px;border-bottom:1px solid rgba(255,255,255,0.14)">
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:38%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:52%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:45%;background:#0A84FF;border:0"></span>
+              <span title="Gap: no trustworthy data" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:34%;background:transparent;border:1px dashed #A1A1A6"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:61%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:70%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:34%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:48%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:66%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:82%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:57%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:44%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:73%;background:#0A84FF;border:0"></span>
+              <span title="Final day" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:90%;background:#0A84FF;border:0"></span>
+              <span title="Today, in progress" style="flex:1 1 0;min-width:0;border-radius:4px 4px 0 0;height:40%;background:rgba(10,132,255,0.45);border:0"></span>
+            </div>
+            <div style="margin-top:8px;display:flex;justify-content:space-between;font-size:11.5px;color:#A1A1A6"><span>Nov 22</span><span>Dec 6</span></div>
+            <div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:#C7C7CC">
+              <span style="display:inline-flex;align-items:center;gap:7px"><span style="width:10px;height:10px;border-radius:3px;background:#0A84FF"></span>Final day</span>
+              <span style="display:inline-flex;align-items:center;gap:7px"><span style="width:10px;height:10px;border-radius:3px;background:rgba(10,132,255,0.45)"></span>In progress</span>
+              <span style="display:inline-flex;align-items:center;gap:7px"><span style="width:10px;height:10px;border-radius:3px;border:1px dashed #A1A1A6"></span>Gap, not zero</span>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:#A1A1A6">
+            <span>Local events: 29,236 imported, 0 malformed</span>
+            <span style="font-weight:600;color:#C7C7CC">Sample data</span>
+          </div>
+        </div>
+      </div>
+      <div class="mac-dock" aria-hidden="true">
+        <svg class="mac-dock-folder" viewBox="0 0 36 36" fill="none"><path d="M7 12a2 2 0 0 1 2-2h6l2.5 2.5H27a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z" fill="#e5f5ff"/><path d="M7 16h22" stroke="#60b9fb" stroke-width="1.5"/></svg>
+        <svg class="mac-dock-browser" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12" fill="#158fef"/><circle cx="18" cy="18" r="10" fill="none" stroke="#fff" stroke-opacity=".75" stroke-dasharray=".6 2.54"/><path d="m23 12-3 8-7 4 3-8Z" fill="#fff"/><path d="m23 12-3 8-4-4Z" fill="#ff5047"/></svg>
+        <svg class="mac-dock-terminal" viewBox="0 0 36 36" fill="none"><rect x="5.5" y="8" width="25" height="20" rx="4" fill="#181922" stroke="#838898"/><path d="m11 15 4 4-4 4m7 0h6" stroke="#c7efdd" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <img src="icon.svg" width="36" height="36" alt="">
+        <span></span>
+        <svg class="mac-dock-trash" viewBox="0 0 36 36" fill="none" stroke="#ecedf7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11h16m-13 0-1 2 1 13h10l1-13-1-2m-8-1V8h6v2m-5 6v6m4-6v6"/></svg>
+      </div>
+    </div>
+    <div class="detail-tabs" role="tablist" aria-label="What each tab shows">
+      <button class="bigtab" role="tab" id="detail-rate" data-detail-tab="rate" aria-selected="true" aria-controls="panel-rate" tabindex="0" type="button" style="text-align:left;background:transparent;border:0;padding:0 0 24px">
+        <span style="position:relative;display:block;height:2px;background:rgba(255,255,255,0.14);overflow:hidden">
+          <span class="tab-progress"></span>
+        </span>
+        <span style="display:block;margin-top:22px;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#9A9C94">01</span>
+        <span style="display:block;margin-top:10px;font-weight:600;font-size:clamp(26px,2.4vw,34px);letter-spacing:-0.03em">Rate Limit</span>
+        <span style="display:block;margin-top:10px;font-size:15px;line-height:1.55;color:#9A9C94">Percent left and time to reset for every connected login.</span>
+      </button>
+      <button class="bigtab" role="tab" id="detail-analysis" data-detail-tab="analysis" aria-selected="false" aria-controls="panel-analysis" tabindex="-1" type="button" style="text-align:left;background:transparent;border:0;padding:0 0 24px">
+        <span style="position:relative;display:block;height:2px;background:rgba(255,255,255,0.14);overflow:hidden">
+          <span class="tab-progress"></span>
+        </span>
+        <span style="display:block;margin-top:22px;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#9A9C94">02</span>
+        <span style="display:block;margin-top:10px;font-weight:600;font-size:clamp(26px,2.4vw,34px);letter-spacing:-0.03em">Analysis</span>
+        <span style="display:block;margin-top:10px;font-size:15px;line-height:1.55;color:#9A9C94">Forecasts and anomaly notes from measurements kept on your Mac. Too little data? It says so.</span>
+      </button>
+      <button class="bigtab" role="tab" id="detail-usage" data-detail-tab="usage" aria-selected="false" aria-controls="panel-usage" tabindex="-1" type="button" style="text-align:left;background:transparent;border:0;padding:0 0 24px">
+        <span style="position:relative;display:block;height:2px;background:rgba(255,255,255,0.14);overflow:hidden">
+          <span class="tab-progress"></span>
+        </span>
+        <span style="display:block;margin-top:22px;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#9A9C94">03</span>
+        <span style="display:block;margin-top:10px;font-weight:600;font-size:clamp(26px,2.4vw,34px);letter-spacing:-0.03em">Usage</span>
+        <span style="display:block;margin-top:10px;font-size:15px;line-height:1.55;color:#9A9C94">Confirmed tokens and costs by provider and model, for today or this week.</span>
+      </button>
+      <button class="bigtab" role="tab" id="detail-history" data-detail-tab="history" aria-selected="false" aria-controls="panel-history" tabindex="-1" type="button" style="text-align:left;background:transparent;border:0;padding:0 0 24px">
+        <span style="position:relative;display:block;height:2px;background:rgba(255,255,255,0.14);overflow:hidden">
+          <span class="tab-progress"></span>
+        </span>
+        <span style="display:block;margin-top:22px;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#9A9C94">04</span>
+        <span style="display:block;margin-top:10px;font-weight:600;font-size:clamp(26px,2.4vw,34px);letter-spacing:-0.03em">History</span>
+        <span style="display:block;margin-top:10px;font-size:15px;line-height:1.55;color:#9A9C94">Fifteen days of local bars. A missing day stays a gap, never a fake zero.</span>
+      </button>
+    </div>
+  </div>
+</section>
+<section id="privacy" aria-labelledby="privacy-heading" class="light" style="background:#F2F2EE;color:#0B0C0B">
+  <div style="max-width:1320px;margin:0 auto;padding:clamp(80px,10vw,136px) clamp(20px,4vw,48px)">
+    <h2 id="privacy-heading" style="margin:0;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;font-weight:400;letter-spacing:0.08em;text-transform:uppercase;color:#17663A">Privacy · Everything stays on your Mac</h2>
+    <div style="margin-top:40px;display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:clamp(48px,9vw,136px);line-height:0.98;letter-spacing:-0.055em">
+      <div class="reveal">No account.</div>
+      <div class="reveal" style="color:#5A5D55">No cloud sync.</div>
+      <div class="reveal">No telemetry.</div>
+      <div class="reveal" style="color:#5A5D55">No prompts kept.</div>
+    </div>
+    <div style="margin-top:80px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:24px 48px">
+      <div style="border-top:1px solid #0B0C0B;padding-top:20px">
+        <div style="font-size:18px;font-weight:600">Secrets in Keychain</div>
+        <p style="margin:8px 0 0;font-size:15.5px;line-height:1.6;color:#4E5149">Any credential you configure goes in macOS Keychain, not a file.</p>
+      </div>
+      <div style="border-top:1px solid #0B0C0B;padding-top:20px">
+        <div style="font-size:18px;font-weight:600">Numbers, never content</div>
+        <p style="margin:8px 0 0;font-size:15.5px;line-height:1.6;color:#4E5149">Normalized metrics in local SQLite. No prompts, code, responses or raw provider payloads.</p>
+      </div>
+      <div style="border-top:1px solid #0B0C0B;padding-top:20px">
+        <div style="font-size:18px;font-weight:600">Network only when you ask</div>
+        <p style="margin:8px 0 0;font-size:15.5px;line-height:1.6;color:#4E5149">The local refresh never calls a provider. Requests come from explicit refreshes and the Claude rate-limit view.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="install" style="background:#0B0C0B">
+  <div style="max-width:1320px;margin:0 auto;padding:clamp(80px,10vw,136px) clamp(20px,4vw,48px);display:flex;flex-direction:column;align-items:center;text-align:center">
+    <p style="margin:0;font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#7DDB9C">Get started</p>
+    <h2 style="margin:18px 0 0;max-width:12em;font-weight:600;font-size:clamp(36px,5vw,72px);line-height:1;letter-spacing:-0.045em;text-wrap:balance">Open the disk image. Drag it in.</h2>
+    <p style="margin:20px 0 0;max-width:36em;font-size:18px;line-height:1.55;color:#9A9C94;text-wrap:pretty">For Apple silicon Macs on macOS 14 or later. The button saves a disk image from the GitHub releases for this project.</p>
+    <div style="margin-top:28px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px">
+      <a class="btn btn-solid" href="https://github.com/talibilat/limit-bar/releases/latest/download/LimitBar.dmg" style="display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:14px;background:#F2F2EE;color:#0B0C0B;font-size:15px;font-weight:600">Download LimitBar.dmg <span aria-hidden="true">↓</span></a>
+      <a class="btn btn-line" href="https://github.com/talibilat/limit-bar" style="display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 24px;border-radius:14px;border:1px solid rgba(255,255,255,0.22);font-size:15px;font-weight:600">View on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+    <p style="margin:16px 0 0;max-width:36em;font-size:14px;line-height:1.5;color:#9A9C94">This build is not notarized yet. After you drag LimitBar to Applications, Control-click the app and choose Open.</p>
+    <h3 style="margin:64px 0 0;font-weight:600;font-size:clamp(28px,3vw,40px);letter-spacing:-0.03em">Or build it from source</h3>
+    <p style="margin:12px 0 0;max-width:32em;font-size:16px;line-height:1.55;color:#9A9C94">You need Xcode 16 or later and Git.</p>
+
+    <div style="margin-top:56px;width:100%;max-width:780px;text-align:left;background:#161715;border:1px solid rgba(255,255,255,0.1);border-radius:20px;overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 18px;border-bottom:1px solid rgba(255,255,255,0.08)">
+        <span style="display:flex;gap:8px" aria-hidden="true"><span style="width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,0.18)"></span><span style="width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,0.18)"></span><span style="width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,0.18)"></span></span>
+        <button id="copy-commands" type="button" class="seg copy" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:transparent;color:#F2F2EE;font-size:13px;font-weight:500">Copy</button>
+        <span id="copy-status" class="sr-only" role="status"></span>
+      </div>
+      <div id="install-commands" role="region" aria-label="Terminal commands" tabindex="0" style="padding:22px 22px 26px;overflow-x:auto;font-family:'Geist Mono',ui-monospace,monospace;font-size:clamp(13px,1.4vw,15px);line-height:2;color:#E5E5EA">
+        <div style="white-space:nowrap"><span aria-hidden="true" style="color:#7DDB9C">$ </span><span class="ty ty1" data-command style="--n:52">git clone https://github.com/talibilat/limit-bar.git</span></div>
+        <div style="white-space:nowrap"><span aria-hidden="true" style="color:#7DDB9C">$ </span><span class="ty ty2" data-command style="--n:12">cd limit-bar</span></div>
+        <div style="white-space:nowrap"><span aria-hidden="true" style="color:#7DDB9C">$ </span><span class="ty ty3" data-command style="--n:23">open LimitBar.xcodeproj</span></div>
+      </div>
+    </div>
+
+    <ol style="margin:56px 0 0;padding:0;list-style:none;width:100%;max-width:1120px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:28px 24px;text-align:left">
+      <li style="border-top:1px solid rgba(255,255,255,0.16);padding-top:16px"><div style="font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#7DDB9C">01</div><div style="margin-top:8px;font-size:15px;line-height:1.5;color:#C9CBC3">Run the three lines above.</div></li>
+      <li style="border-top:1px solid rgba(255,255,255,0.16);padding-top:16px"><div style="font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#7DDB9C">02</div><div style="margin-top:8px;font-size:15px;line-height:1.5;color:#C9CBC3">Pick the LimitBar scheme and My Mac.</div></li>
+      <li style="border-top:1px solid rgba(255,255,255,0.16);padding-top:16px"><div style="font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#7DDB9C">03</div><div style="margin-top:8px;font-size:15px;line-height:1.5;color:#C9CBC3">Press Command-R.</div></li>
+      <li style="border-top:1px solid rgba(255,255,255,0.16);padding-top:16px"><div style="font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#7DDB9C">04</div><div style="margin-top:8px;font-size:15px;line-height:1.5;color:#C9CBC3">Click the gauge in the menu bar.</div></li>
+      <li style="border-top:1px solid rgba(255,255,255,0.16);padding-top:16px"><div style="font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#7DDB9C">05</div><div style="margin-top:8px;font-size:15px;line-height:1.5;color:#C9CBC3">No Claude Code login? Press Refresh to sign in.</div></li>
+    </ol>
+    <a class="btn btn-solid" href="https://github.com/talibilat/limit-bar#run-it" style="margin-top:56px;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:14px;background:#F2F2EE;color:#0B0C0B;font-size:15px;font-weight:600">Full setup guide <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+
+</main>
+<footer style="background:#0B0C0B;border-top:1px solid rgba(255,255,255,0.08);overflow:hidden">
+  <div style="max-width:1320px;margin:0 auto;padding:40px clamp(20px,4vw,48px) 0">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;font-size:14px;color:#9A9C94">
+      <span>LimitBar · a free macOS menu bar app</span>
+      <span style="display:flex;gap:24px">
+        <a class="navlink" href="#install" style="min-height:44px;display:inline-flex;align-items:center">Install</a>
+        <a class="navlink" href="https://github.com/talibilat/limit-bar" style="min-height:44px;display:inline-flex;align-items:center">Source on GitHub ↗</a>
+      </span>
+    </div>
+    <div aria-hidden="true" style="margin-top:24px;font-weight:700;font-size:clamp(88px,19vw,290px);line-height:0.78;letter-spacing:-0.07em;color:#1B1C1A;white-space:nowrap;transform:translateY(0.12em)">LimitBar</div>
+  </div>
+</footer>
+</body>
+</html>

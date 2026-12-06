@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#111732"/><stop offset=".52" stop-color="#33436f"/><stop offset="1" stop-color="#15142f"/>
+    </linearGradient>
+    <linearGradient id="upper" x1=".14" x2=".79" y1="0" y2="1">
+      <stop stop-color="#171e40"/><stop offset=".48" stop-color="#356b9e"/><stop offset=".75" stop-color="#7abcc9"/><stop offset="1" stop-color="#34446e"/>
+    </linearGradient>
+    <linearGradient id="lower" x1=".43" x2=".6" y1="0" y2="1">
+      <stop stop-color="#b3a8d3"/><stop offset=".28" stop-color="#6866a7"/><stop offset=".68" stop-color="#282850"/><stop offset="1" stop-color="#161931"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" x2="1">
+      <stop stop-color="#7baac9" stop-opacity=".1"/><stop offset=".42" stop-color="#dce0ff" stop-opacity=".56"/><stop offset="1" stop-color="#baacda" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v720H0z"/>
+  <path fill="url(#upper)" d="M0 124C242 118 311 256 509 275c292 27 459-160 691-202v414H0Z"/>
+  <path fill="#a3c9d7" fill-opacity=".16" d="M0 216c163 9 285 180 505 183 301 4 470-232 695-250v68c-250 46-395 277-674 277C292 494 132 328 0 328Z"/>
+  <path fill="url(#lower)" d="M0 374c237 82 327 79 510 39 209-46 422-190 690-131v438H0Z"/>
+  <path fill="none" stroke="url(#edge)" stroke-width="1.5" d="M0 374c237 82 327 79 510 39 209-46 422-190 690-131"/>
+  <path fill="#141833" fill-opacity=".68" d="M0 588c195 14 339-32 516-84 264-77 426-72 684 39v177H0Z"/>
+</svg>
