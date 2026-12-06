@@ -81,6 +81,7 @@ final class LimitBarState {
     let local = LimitBarLocalStateProjection()
     private(set) var providerSettings: [ProviderSettings]
     let claudeModel: ClaudeRateLimitsModel
+    let claudeLogin = ClaudeLoginController()
     let alertSettingsStore: AlertSettingsStore
     let alertCoordinator: AlertCoordinator
     let recoveryInbox = RecoveryInboxModel()
@@ -318,6 +319,7 @@ final class LimitBarState {
     private func limitWindowResets(for product: WindowStarterProduct) async -> LimitWindowResets? {
         switch product {
         case .claudeCode:
+            guard !claudeLogin.isLoggingIn else { return nil }
             await claudeModel.refresh()
             guard case let .loaded(snapshot, _) = claudeModel.state else { return nil }
             claudeActionCompleted()

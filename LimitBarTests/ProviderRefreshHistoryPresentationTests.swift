@@ -151,9 +151,43 @@ final class ProviderRefreshHistoryPresentationTests: XCTestCase {
         let loginCount = await session.loginCount
         let intents = await session.intents
         XCTAssertEqual(loginCount, 1)
-        XCTAssertEqual(intents, [.passive])
+        XCTAssertEqual(intents, [.passive, .passive])
         XCTAssertEqual(model.state, .loaded(snapshot, subscription: "pro"))
         XCTAssertNil(controller.message)
+    }
+
+    @MainActor
+    func testClaudeRefreshFindsLoginWithoutOpeningBrowser() async {
+        let session = ClaudeLoginSessionFixture(subscription: "team")
+        let snapshot = ClaudeRateLimitSnapshot(limits: [], fetchedAt: Date(timeIntervalSince1970: 1))
+        let model = ClaudeRateLimitsModel(
+            credentials: session,
+            client: ClaudeLoginClientFixture(snapshot: snapshot),
+            state: .notConnected
+        )
+        let controller = ClaudeLoginController(launcher: session)
+
+        await controller.refresh(model: model)
+
+        let loginCount = await session.loginCount
+        XCTAssertEqual(loginCount, 0)
+        XCTAssertEqual(model.state, .loaded(snapshot, subscription: "team"))
+    }
+
+    @MainActor
+    func testClaudeSignInAgainReadsTheNewLogin() async {
+        let session = ClaudeLoginSessionFixture(subscription: "team")
+        let snapshot = ClaudeRateLimitSnapshot(limits: [], fetchedAt: Date(timeIntervalSince1970: 1))
+        let model = ClaudeRateLimitsModel(credentials: session, client: ClaudeLoginClientFixture(snapshot: snapshot))
+        let controller = ClaudeLoginController(launcher: session)
+        await model.appeared()
+        XCTAssertEqual(model.state, .loaded(snapshot, subscription: "team"))
+
+        await controller.signIn(model: model)
+
+        let intents = await session.intents
+        XCTAssertEqual(intents, [.passive, .passive])
+        XCTAssertEqual(model.state, .loaded(snapshot, subscription: "pro"))
     }
 
     func testCancelingBrowserLoginTerminatesTheClaudeCommand() async throws {
@@ -433,20 +467,28 @@ final class ProviderRefreshHistoryPresentationTests: XCTestCase {
 private actor ClaudeLoginSessionFixture: ClaudeLoginLaunching, ClaudeCredentialProviding {
     private(set) var loginCount = 0
     private(set) var intents: [ClaudeCredentialIntent] = []
-    private var isLoggedIn = false
+    private var subscription: String?
+    private var cachedCredential: ClaudeCodeOAuthCredential?
+
+    init(subscription: String? = nil) {
+        self.subscription = subscription
+    }
 
     func login() {
         loginCount += 1
-        isLoggedIn = true
+        subscription = "pro"
     }
 
     func credential(intent: ClaudeCredentialIntent) -> ClaudeCredentialResult {
         intents.append(intent)
-        guard isLoggedIn else { return .absent }
-        return .credential(ClaudeCodeOAuthCredential(accessToken: "fixture", expiresAt: nil, subscriptionType: "pro"))
+        if let cachedCredential { return .credential(cachedCredential) }
+        guard let subscription else { return .absent }
+        let credential = ClaudeCodeOAuthCredential(accessToken: "fixture", expiresAt: nil, subscriptionType: subscription)
+        cachedCredential = credential
+        return .credential(credential)
     }
 
-    func invalidate() {}
+    func invalidate() { cachedCredential = nil }
 }
 
 private struct ClaudeLoginClientFixture: ClaudeRateLimitsFetching {

@@ -269,9 +269,7 @@ private actor AppUITestClaudeLoginSession: ClaudeLoginLaunching, ClaudeCredentia
         ))
     }
 
-    func invalidate() {
-        isLoggedIn = false
-    }
+    func invalidate() {}
 }
 
 private struct ClaudeBrowserLoginUITestView: View {

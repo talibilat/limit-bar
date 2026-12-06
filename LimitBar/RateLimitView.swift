@@ -23,6 +23,7 @@ struct RateLimitView: View {
                         insightsStorageAvailable: state.quotaInsightsStorageAvailable,
                         explanationCatalog: state.claudeExplanationCatalog,
                         showsAnalysis: false,
+                        loginController: state.claudeLogin,
                         onActionCompleted: state.claudeActionCompleted
                     )
                 }

@@ -43,6 +43,7 @@ struct RateLimitAnalysisView: View {
         }
         .scrollIndicators(.hidden)
         .task {
+            guard !state.claudeLogin.isLoggingIn else { return }
             await state.claudeModel.appeared()
             state.claudeActionCompleted()
         }

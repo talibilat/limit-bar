@@ -34,8 +34,7 @@ struct AccountsSettingsPage: View {
     let openSection: (SettingsSection) -> Void
 
     @State private var accounts = ProviderAccountsModel()
-    @State private var claudeLogin = ClaudeLoginController()
-    @State private var claudeTask: Task<Void, Never>?
+    private var claudeLogin: ClaudeLoginController { state.claudeLogin }
     @State private var refreshHistory: [ProviderRefreshProduct: ProviderRefreshHistorySummary] = [:]
     @State private var sheetTarget: SheetTarget?
     @State private var disconnectTarget: ProviderKind?
@@ -110,7 +109,7 @@ struct AccountsSettingsPage: View {
             refreshHistory = await ProviderRefreshHistoryRepository.shared.summaries()
         }
         .task {
-            if state.claudeModel.state == .loading {
+            if state.claudeModel.state == .loading, !claudeLogin.isLoggingIn {
                 await state.claudeModel.appeared()
                 state.claudeActionCompleted()
             }
@@ -123,7 +122,6 @@ struct AccountsSettingsPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .providerRefreshHistoryDidChange)) { _ in
             Task { refreshHistory = await ProviderRefreshHistoryRepository.shared.summaries() }
         }
-        .onDisappear { claudeTask?.cancel() }
         .sheet(item: $sheetTarget) { target in
             AccountSheet(
                 provider: target.provider,
@@ -156,7 +154,7 @@ struct AccountsSettingsPage: View {
         return accountRow(monogram: "CC", name: "Claude Code", status: claudeStatus, detail: claudeDetail) {
             if claudeLogin.isLoggingIn {
                 ProgressView().controlSize(.small)
-                Button("Cancel Sign-In") { claudeTask?.cancel() }
+                Button("Cancel Sign-In") { claudeLogin.cancel() }
                     .buttonStyle(SettingsButtonStyle(.normal))
                     .accessibilityIdentifier("settings-claude-cancel-login")
             } else {
@@ -164,18 +162,19 @@ struct AccountsSettingsPage: View {
                 case .loading:
                     ProgressView().controlSize(.small)
                 case .notConnected:
-                    Button("Sign In…") { runClaude { await claudeLogin.signIn(model: model) } }
+                    Button("Sign In…") { runClaude(.refresh) }
                         .buttonStyle(SettingsButtonStyle(.primary))
                 case .authorizationRequired:
-                    Button(model.isRefreshing ? "Connecting…" : "Connect") { runClaude { await model.connect() } }
+                    Button(model.isRefreshing ? "Connecting…" : "Connect") { runClaude(.connect) }
                         .buttonStyle(SettingsButtonStyle(.primary))
                         .disabled(model.isRefreshing)
                 case .loaded, .failed:
-                    Button(model.isRefreshing ? "Refreshing…" : "Refresh") { runClaude { await model.refresh() } }
+                    Button(model.isRefreshing ? "Refreshing…" : "Refresh") { runClaude(.refresh) }
                         .buttonStyle(SettingsButtonStyle(.normal))
                         .disabled(model.isRefreshing)
-                    Button("Sign In Again") { runClaude { await claudeLogin.signIn(model: model) } }
+                    Button("Sign In Again") { runClaude(.signIn) }
                         .buttonStyle(SettingsButtonStyle(.normal))
+                        .disabled(model.isRefreshing)
                 }
             }
         }
@@ -209,13 +208,8 @@ struct AccountsSettingsPage: View {
         }
     }
 
-    private func runClaude(_ action: @escaping @MainActor () async -> Void) {
-        claudeTask?.cancel()
-        claudeTask = Task {
-            await action()
-            guard !Task.isCancelled else { return }
-            state.claudeActionCompleted()
-        }
+    private func runClaude(_ action: ClaudeLoginController.Action) {
+        claudeLogin.start(action, model: state.claudeModel, onCompletion: state.claudeActionCompleted)
     }
 
     // MARK: Live subscriptions

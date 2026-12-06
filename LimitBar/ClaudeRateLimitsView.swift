@@ -143,32 +143,55 @@ private final class ClaudeLoginProcess: @unchecked Sendable {
 @MainActor
 @Observable
 final class ClaudeLoginController {
+    enum Action {
+        case refresh, signIn, connect
+    }
+
     private(set) var isLoggingIn = false
     private(set) var message: String?
 
     private let launcher: any ClaudeLoginLaunching
+    private var actionTask: Task<Void, Never>?
 
     init(launcher: any ClaudeLoginLaunching = ClaudeBrowserLoginLauncher()) {
         self.launcher = launcher
     }
 
-    func refresh(model: ClaudeRateLimitsModel) async {
-        guard !isLoggingIn else { return }
-        guard model.state == .notConnected else {
-            await model.refresh()
-            return
+    func start(_ action: Action, model: ClaudeRateLimitsModel, onCompletion: @escaping () -> Void) {
+        guard actionTask == nil, !model.isRefreshing else { return }
+        actionTask = Task {
+            defer { actionTask = nil }
+            switch action {
+            case .refresh: await refresh(model: model)
+            case .signIn: await signIn(model: model)
+            case .connect: await model.connect()
+            }
+            guard !Task.isCancelled else { return }
+            onCompletion()
         }
+    }
+
+    func cancel() {
+        actionTask?.cancel()
+    }
+
+    func refresh(model: ClaudeRateLimitsModel) async {
+        guard !isLoggingIn, !model.isRefreshing else { return }
+        message = nil
+        await model.refresh()
+        guard model.state == .notConnected, !Task.isCancelled else { return }
         await signIn(model: model)
     }
 
     func signIn(model: ClaudeRateLimitsModel) async {
-        guard !isLoggingIn else { return }
+        guard !isLoggingIn, !model.isRefreshing, !Task.isCancelled else { return }
         isLoggingIn = true
         message = nil
         defer { isLoggingIn = false }
         do {
             try await launcher.login()
-            await model.refresh()
+            try Task.checkCancellation()
+            await model.reloadLogin()
         } catch ClaudeLoginLaunchError.executableUnavailable {
             message = "Claude Code is not installed in a supported location."
         } catch {
@@ -179,7 +202,7 @@ final class ClaudeLoginController {
 
 struct ClaudeRateLimitsView: View {
     @Bindable var model: ClaudeRateLimitsModel
-    @State private var loginController: ClaudeLoginController
+    let loginController: ClaudeLoginController
     let insights: [QuotaWindowIdentity: QuotaInsightState]
     let anomalies: [QuotaWindowIdentity: QuotaAnomalyState]
     let insightsStorageAvailable: Bool
@@ -187,7 +210,6 @@ struct ClaudeRateLimitsView: View {
     var showsAnalysis = true
     let onActionCompleted: () -> Void
     @State private var selectedIntervalID: String?
-    @State private var loginTask: Task<Void, Never>?
 
     @MainActor
     init(
@@ -223,7 +245,7 @@ struct ClaudeRateLimitsView: View {
         onActionCompleted: @escaping () -> Void
     ) {
         self.model = model
-        _loginController = State(initialValue: loginController)
+        self.loginController = loginController
         self.insights = insights
         self.anomalies = anomalies
         self.insightsStorageAvailable = insightsStorageAvailable
@@ -243,17 +265,12 @@ struct ClaudeRateLimitsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Button("Cancel Sign-In") {
-                        loginTask?.cancel()
+                        loginController.cancel()
                     }
                     .accessibilityIdentifier("claude-cancel-login")
                 } else {
                     Button(refreshButtonTitle) {
-                        loginTask = Task {
-                            defer { loginTask = nil }
-                            await loginController.refresh(model: model)
-                            guard !Task.isCancelled else { return }
-                            onActionCompleted()
-                        }
+                        loginController.start(.refresh, model: model, onCompletion: onActionCompleted)
                     }
                     .disabled(model.isRefreshing)
                     .accessibilityIdentifier("claude-refresh")
@@ -295,10 +312,7 @@ struct ClaudeRateLimitsView: View {
                     Link("Login instructions", destination: ClaudeLoginHelp.url)
                         .accessibilityIdentifier("claude-login-help")
                     Button(model.isRefreshing ? "Connecting..." : "Connect") {
-                        Task {
-                            await model.connect()
-                            onActionCompleted()
-                        }
+                        loginController.start(.connect, model: model, onCompletion: onActionCompleted)
                     }
                     .disabled(model.isRefreshing)
                     .accessibilityIdentifier("claude-connect")
@@ -369,6 +383,7 @@ struct ClaudeRateLimitsView: View {
             }
         }
         .task {
+            guard !loginController.isLoggingIn else { return }
             await model.appeared()
             onActionCompleted()
         }
@@ -376,9 +391,6 @@ struct ClaudeRateLimitsView: View {
             if selectedIntervalID.flatMap({ explanationCatalog.selection(id: $0) }) == nil {
                 selectedIntervalID = defaultID
             }
-        }
-        .onDisappear {
-            loginTask?.cancel()
         }
     }
 

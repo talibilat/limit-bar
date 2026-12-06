@@ -295,10 +295,18 @@ public final class ClaudeRateLimitsModel {
         await refresh(intent: .passive)
     }
 
-    private func refresh(intent: ClaudeCredentialIntent) async {
+    public func reloadLogin() async {
+        await refresh(intent: .passive, reloadCredential: true)
+    }
+
+    private func refresh(intent: ClaudeCredentialIntent, reloadCredential: Bool = false) async {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
+
+        if reloadCredential {
+            await credentials.invalidate()
+        }
 
         let credential: ClaudeCodeOAuthCredential
         switch await credentials.credential(intent: intent) {

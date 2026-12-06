@@ -47,19 +47,22 @@ final class LimitBarUITests: XCTestCase {
     func testRecoveryInboxShowsUnchangedAndChangedWorkspacesForBothProducts() {
         launch(screen: "recovery-inbox")
 
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'Claude Code'")).count, 2)
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'Codex'")).count, 2)
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'Ready - workspace unchanged'")).count, 2)
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'Ready - workspace changed'")).count, 2)
+        let claudeRows = recoveryText("Claude Code")
+        XCTAssertTrue(claudeRows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(claudeRows.count, 2)
+        XCTAssertEqual(recoveryText("Codex").count, 2)
+        XCTAssertEqual(recoveryText("Ready - workspace unchanged").count, 2)
+        XCTAssertEqual(recoveryText("Ready - workspace changed").count, 2)
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Validate & Resume...'")).count, 4)
     }
 
     func testAnalysisTabPresentsClaudeAuthorizationAnalysis() {
         launch(screen: "popover")
 
-        app.buttons["Analysis"].click()
+        selectAnalysisTab()
         XCTAssertTrue(app.staticTexts["Analysis will appear after a Claude Code rate-limit report is available."].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Read analysis"].exists)
+        let readAnalysis = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)", "Read analysis", XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.link.rawValue)).firstMatch
+        XCTAssertTrue(readAnalysis.waitForExistence(timeout: 5))
     }
 
     func testPassiveAuthorizationCheckPresentsConnectAction() {
@@ -305,7 +308,7 @@ final class LimitBarUITests: XCTestCase {
     func testPlanningSurfaceAcceptsBoundedInputAndExplainsUnavailableHistory() {
         launch(screen: "popover")
 
-        app.buttons["Analysis"].click()
+        selectAnalysisTab()
         XCTAssertTrue(app.staticTexts["Planned workload"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.steppers["planned-workload-units"].exists)
         XCTAssertTrue(app.staticTexts["No supported adapter records measured completed runs, so LimitBar did not estimate quota or completion."].exists)
@@ -371,7 +374,7 @@ final class LimitBarUITests: XCTestCase {
     func testInvestigationWorkflowOpensFromPopoverAndChangesProductAndRange() {
         launch(screen: "investigation-workflow")
 
-        app.buttons["Analysis"].click()
+        selectAnalysisTab()
         app.buttons["open-forensic-investigation"].click()
         let picker = app.popUpButtons["investigation-product"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
@@ -396,7 +399,7 @@ final class LimitBarUITests: XCTestCase {
     func testInvestigationKeyboardShortcutOpensAndEscapeRestoresPopoverFocusContext() {
         launch(screen: "investigation-workflow")
 
-        app.buttons["Analysis"].click()
+        selectAnalysisTab()
         app.typeKey("i", modifierFlags: [.command, .shift])
         XCTAssertTrue(app.popUpButtons["investigation-product"].waitForExistence(timeout: 5))
         app.typeKey(.escape, modifierFlags: [])
@@ -416,13 +419,23 @@ final class LimitBarUITests: XCTestCase {
     func testPopoverExposesSubordinateInvestigationEntryPoint() {
         launch(screen: "popover")
 
-        app.buttons["Analysis"].click()
+        selectAnalysisTab()
         XCTAssertTrue(app.buttons["open-forensic-investigation"].waitForExistence(timeout: 5))
     }
 
     private func launch(screen: String) {
         app.launchEnvironment["LIMITBAR_UI_TEST_SCREEN"] = screen
         app.launch()
+    }
+
+    private func selectAnalysisTab() {
+        let analysisTab = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)", "Analysis", XCUIElement.ElementType.radioButton.rawValue, XCUIElement.ElementType.button.rawValue)).firstMatch
+        XCTAssertTrue(analysisTab.waitForExistence(timeout: 5))
+        analysisTab.click()
+    }
+
+    private func recoveryText(_ text: String) -> XCUIElementQuery {
+        app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND (label == %@ OR value == %@)", "recovery-inbox-item", text, text))
     }
 
     private func driveDiagnosticExportToSave() {
