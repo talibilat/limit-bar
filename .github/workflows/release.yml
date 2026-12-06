@@ -13,8 +13,8 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-14
-    timeout-minutes: 45
+    runs-on: macos-15
+    timeout-minutes: 60
     environment: release
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
@@ -63,4 +63,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
-        run: gh release create "$RELEASE_TAG" dist/LimitBar-*.zip dist/LimitBar-*.zip.sha256 --draft --verify-tag --generate-notes
+        run: >-
+          gh release create "$RELEASE_TAG"
+          dist/LimitBar-*.zip dist/LimitBar-*.zip.sha256
+          dist/LimitBar.dmg dist/LimitBar.dmg.sha256
+          --draft --verify-tag --generate-notes

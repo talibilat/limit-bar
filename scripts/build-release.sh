@@ -14,6 +14,7 @@ archive="$RUNNER_TEMP/LimitBar.xcarchive"
 export_path="$RUNNER_TEMP/LimitBar-export"
 submission_zip="$RUNNER_TEMP/LimitBar-notarization.zip"
 artifact="dist/LimitBar-$version.zip"
+disk_image="dist/LimitBar.dmg"
 expected_bundle_identifier="com.talibilat.LimitBar"
 
 verify_security_boundary() {
@@ -106,3 +107,30 @@ fi
 checksum_output="$(shasum -a 256 "$artifact")"
 printf '%s  %s\n' "${checksum_output%% *}" "$(basename "$artifact")" > "$artifact.sha256"
 printf 'verified signed and notarized release artifact %s\n' "$(basename "$artifact")"
+
+ln -s /Applications "$unpacked/Applications"
+hdiutil create -volname LimitBar -srcfolder "$unpacked" -format UDZO "$disk_image"
+codesign --sign "$DEVELOPER_ID_APPLICATION" --timestamp "$disk_image"
+xcrun notarytool submit "$disk_image" \
+  --apple-id "$APPLE_ID" \
+  --team-id "$APPLE_TEAM_ID" \
+  --password "$APPLE_APP_PASSWORD" \
+  --wait
+xcrun stapler staple "$disk_image"
+xcrun stapler validate "$disk_image"
+codesign --verify --verbose=2 "$disk_image"
+spctl --assess --type open --context context:primary-signature --verbose=2 "$disk_image"
+hdiutil verify "$disk_image"
+
+mount_point="$(mktemp -d "$RUNNER_TEMP/limitbar-mount.XXXXXX")"
+hdiutil attach "$disk_image" -readonly -nobrowse -mountpoint "$mount_point"
+trap 'hdiutil detach "$mount_point"' EXIT
+codesign --verify --deep --strict --verbose=2 "$mount_point/LimitBar.app"
+xcrun stapler validate "$mount_point/LimitBar.app"
+[[ "$(readlink "$mount_point/Applications")" == /Applications ]]
+hdiutil detach "$mount_point"
+trap - EXIT
+
+checksum_output="$(shasum -a 256 "$disk_image")"
+printf '%s  %s\n' "${checksum_output%% *}" "$(basename "$disk_image")" > "$disk_image.sha256"
+printf 'verified signed and notarized release artifact %s\n' "$(basename "$disk_image")"

@@ -1,6 +1,6 @@
 # Releasing LimitBar
 
-LimitBar releases are signed, notarized, stapled ZIP files published directly through GitHub Releases.
+LimitBar releases include a signed, notarized disk image for the website download and a ZIP containing the same signed and stapled app. Each download has a SHA-256 checksum.
 Publishing is intentionally unavailable without approval of the protected GitHub environment named `release` and all required environment secrets.
 
 ## Stable Identity
@@ -35,19 +35,19 @@ Replace the P12 secret before certificate expiration without changing the Apple 
 
 ## Release Procedure
 
-1. Confirm CI passes on macOS 14 with Xcode 16.
+1. Confirm CI passes on macOS 15 with Xcode 16.2.
 2. Confirm `docs/MIGRATIONS_AND_RECOVERY.md` covers every schema distributed so far.
 3. Create an annotated `vMAJOR.MINOR.PATCH` tag on a reviewed commit reachable from `origin/main`, then push the tag.
 4. Run the `Release` workflow manually and provide that existing tag.
 5. Approve the protected `release` environment after checking the tag and commit.
-6. Download the ZIP from the resulting draft GitHub Release onto clean systems running the oldest and newest supported macOS releases.
+6. Download the ZIP and DMG from the draft GitHub Release onto clean systems running the oldest and newest supported macOS releases.
 7. Perform the clean-install, migration, and update acceptance checks below before promoting or announcing the release.
 
 The workflow fails before certificate import when any protected value is absent, the tag format is invalid, the checked-out commit does not carry the tag, or the identity does not match the Apple team.
 It never falls back to ad hoc signing or an unsigned artifact.
 
 The workflow archives the release with manual Developer ID signing, checks the exact signing authority, submits a ZIP to Apple, staples the app, rebuilds the final ZIP, extracts it, and revalidates the signature and stapled ticket.
-Only that final ZIP and its SHA-256 checksum may be promoted as public release artifacts.
+The workflow also packages the verified app and an Applications shortcut into `LimitBar.dmg`, then signs, notarizes, staples, and verifies the disk image. Keep that filename in every latest release so the website download link works.
 The workflow creates a draft release; promote it manually only after external acceptance passes.
 
 ## Migration Gate
@@ -65,11 +65,10 @@ git diff --check
 Create the final artifact as a draft GitHub Release.
 Do not promote the draft until `docs/MIGRATIONS_AND_RECOVERY.md` covers every persistent schema distributed by a public release and external migration acceptance passes.
 
-Release acceptance must use the exact final ZIP and exact prior published ZIPs rather than source rebuilds.
-Retain each public ZIP and checksum permanently so future release migration checks remain reproducible.
+Release acceptance must use the exact final packages and the exact builds people downloaded, rather than source rebuilds. For `v0.1.0`, use the original published DMG because no ZIP was published.
+Retain public release artifacts and checksums permanently so future migration checks can use the same builds.
 
-The first public release cannot provide binary-to-binary update evidence because no prior public artifact exists.
-It must instead freeze its app-generated schema fixture, pass the pre-release version-0 matrix, and validate clean installation and recovery behavior.
+Before publishing the first signed release, freeze its app-generated schema fixtures, pass the pre-release version-0 matrix, and verify clean installation, recovery, and upgrades from the published `v0.1.0` DMG.
 
 Do not run signing scripts with secrets in shell history.
 The publishing workflow is the canonical signing environment.
@@ -78,11 +77,11 @@ The publishing workflow is the canonical signing environment.
 
 Run acceptance on the oldest and newest supported macOS releases.
 
-1. Download the ZIP and checksum into one directory and verify them with `shasum -a 256 -c LimitBar-<version>.zip.sha256`.
+1. Download both packages and their checksums into one directory. Run `shasum -a 256 -c LimitBar-<version>.zip.sha256` and `shasum -a 256 -c LimitBar.dmg.sha256`.
 2. Verify the expected Developer ID identity and bundle identifier with `codesign`.
 3. Verify hardened runtime is enabled and the effective entitlements do not contain `com.apple.security.app-sandbox`.
 4. Verify the signature, stapled ticket, and Gatekeeper assessment.
-5. Launch the quarantined download through Finder.
+5. Open the downloaded DMG in Finder, drag LimitBar into Applications, and open it without bypassing Gatekeeper. Check that the ZIP copy also opens without a bypass.
 6. Confirm clean installation creates the canonical schema.
 7. Upgrade each prior public release and confirm settings, metrics, custom sources, and expected Keychain authorization behavior remain intact.
 8. Complete the release migration and recovery matrix.

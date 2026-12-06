@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   migration-fixtures:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 15
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
