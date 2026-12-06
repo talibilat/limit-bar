@@ -42,7 +42,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #7DDB9C;outline-offset:3p
 .mac-gauge:hover,.mac-gauge[aria-expanded="true"]{background:rgba(255,255,255,.17)}
 .mac-gauge:focus-visible{outline-offset:-2px}
 .mac-workspace{min-height:640px;padding:9px 12px 12px}
-.mac-popover{display:flex;flex-direction:column;width:min(440px,100%);min-height:600px;margin-left:auto;padding:18px 16px 14px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:#1C1C1E;color:#F5F5F7;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)}
+.mac-popover{display:flex;flex-direction:column;width:min(440px,100%);min-height:0;margin-left:auto;padding:18px 16px 14px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(28,28,30,.42);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);color:#F5F5F7;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)}
 .mac-tabs{flex:1;display:flex;gap:2px;padding:2px;border-radius:8px;background:rgba(255,255,255,.08)}
 .mac-popover .mac-tabs .seg{min-height:28px;border-radius:7px;font-size:12px;font-weight:500}
 .mac-popover .mac-tabs .seg[aria-selected="true"]{background:#0A84FF;color:#fff}
@@ -53,7 +53,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #7DDB9C;outline-offset:3p
 .quota-row{height:22px;gap:8px!important;font-size:12px!important}
 .quota-label{flex:0 0 128px!important;color:rgba(245,245,247,.85)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .active-dot{display:inline-block;width:5px;height:5px;margin-left:4px;border-radius:50%;background:#0A84FF;vertical-align:1px}
-.quota-track{height:4px!important;border-radius:999px!important;background:rgba(255,255,255,.18)!important}
+.quota-track{flex:1 1 48px!important;min-width:48px!important;height:4px!important;border-radius:999px!important;background:rgba(255,255,255,.22)!important}
 .quota-track .fill{border-radius:999px;opacity:.72}
 .quota-left{flex:0 0 66px!important;font-size:12px!important;font-weight:600}
 .quota-reset{flex:0 0 50px!important;font-size:11px!important;color:#A1A1A6!important}

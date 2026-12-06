@@ -9,7 +9,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
+  <style>
+    #mac-popover{height:auto!important;min-height:0!important;background:rgba(28,28,30,.42)!important;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
+    #mac-popover .sec-head{display:flex!important;align-items:baseline;justify-content:space-between;gap:8px}
+    #mac-popover .sec-detail{margin-left:12px;font-weight:400;font-size:11px;color:#A1A1A6}
+    #mac-popover .plan-line{display:flex!important;justify-content:space-between;gap:12px}
+    #mac-popover .quota-row{display:flex!important;align-items:center;gap:8px!important;height:22px}
+    #mac-popover .quota-label{flex:0 0 128px!important;min-width:0}
+    #mac-popover .quota-track{flex:1 1 48px!important;min-width:48px!important;height:4px!important;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
+    #mac-popover .quota-track .fill{display:block;height:100%;border-radius:999px;opacity:.72}
+    #mac-popover .quota-left{flex:0 0 68px!important;text-align:right;font-weight:600}
+    #mac-popover .quota-reset{flex:0 0 52px!important;text-align:right}
+    #mac-popover .mac-actions{display:flex!important;justify-content:flex-end;gap:8px;margin-top:auto}
+    #mac-popover .qg{background:#30D158}#mac-popover .qy{background:#FFD60A}#mac-popover .qr{background:#FF453A}
+    #mac-popover .qg-text{color:#30D158}#mac-popover .qy-text{color:#FFD60A}#mac-popover .qr-text{color:#FF453A}
+  </style>
   <script src="site.js" defer></script>
 </head>
 <body class="meter-theme">
