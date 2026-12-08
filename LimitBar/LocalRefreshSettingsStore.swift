@@ -1,4 +1,5 @@
 import Foundation
+import ServiceManagement
 
 extension Notification.Name {
     static let localRefreshSettingsDidChange = Notification.Name("LimitBar.localRefreshSettingsDidChange")
@@ -52,6 +53,36 @@ struct LocalRefreshSettingsStore {
             guard let data = try? encoder.encode(envelope) else { return }
             defaults.set(data, forKey: Self.storageKey)
             notificationCenter.post(name: .localRefreshSettingsDidChange, object: nil)
+        }
+    }
+}
+
+
+/// Opens LimitBar when you log in. It is switched on the first time the app runs from /Applications.
+/// After that the choice is yours: the switch in Settings turns it off and it stays off.
+enum LaunchAtLogin {
+    private static let configuredKey = "LimitBar.launchAtLoginConfigured"
+
+    static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+
+    static func setEnabled(_ enabled: Bool) throws {
+        if enabled {
+            guard SMAppService.mainApp.status != .enabled else { return }
+            try SMAppService.mainApp.register()
+        } else {
+            guard SMAppService.mainApp.status == .enabled else { return }
+            try SMAppService.mainApp.unregister()
+        }
+    }
+
+    static func enableOnFirstRun(defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: configuredKey) else { return }
+        guard Bundle.main.bundleURL.path.hasPrefix("/Applications/") else { return }
+        do {
+            try setEnabled(true)
+            defaults.set(true, forKey: configuredKey)
+        } catch {
+            // Leave the flag unset so the next launch tries again.
         }
     }
 }

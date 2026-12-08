@@ -84,3 +84,12 @@ public struct UTCBillingWeekPresentation: Equatable, Sendable {
         )
     }
 }
+
+/// How full a limit bar is drawn. A bar starts full when nothing is used and shrinks as the limit is spent,
+/// so its length always matches the "% left" label next to it.
+public enum LimitBarFill {
+    public static func remainingFraction(percentUsed: Double) -> Double {
+        guard percentUsed.isFinite else { return 0 }
+        return (100 - min(max(percentUsed, 0), 100)) / 100
+    }
+}

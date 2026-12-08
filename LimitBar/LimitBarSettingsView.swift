@@ -123,11 +123,37 @@ struct GeneralSettingsPage: View {
 
     @State private var localRefreshCadence = LocalRefreshSettingsStore().cadence
     @State private var statusSubscriptionEnabled = false
+    @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var launchAtLoginError: String?
     @State private var showsDeleteStatusConfirmation = false
     @State private var providerStatusMessage: String?
 
     var body: some View {
         SettingsPage(title: "General", subtitle: "How often LimitBar checks this Mac, and whether it watches provider status pages.") {
+            SettingsGroup("Startup") {
+                SettingsRow {
+                    SettingsRowText(
+                        title: "Open LimitBar when I log in",
+                        detail: "Adds LimitBar to your Login Items. You can also remove it in System Settings."
+                    )
+                    Toggle("Open LimitBar when I log in", isOn: $launchAtLogin)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .accessibilityIdentifier("launch-at-login")
+                }
+            }
+            .onChange(of: launchAtLogin) { _, enabled in
+                guard enabled != LaunchAtLogin.isEnabled else { return }
+                do {
+                    try LaunchAtLogin.setEnabled(enabled)
+                    launchAtLoginError = nil
+                } catch {
+                    launchAtLogin = LaunchAtLogin.isEnabled
+                    launchAtLoginError = "Could not change the login item: \(error.localizedDescription)"
+                }
+            }
+            SettingsMessage(launchAtLoginError)
+
             SettingsGroup("Local refresh") {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 16) {

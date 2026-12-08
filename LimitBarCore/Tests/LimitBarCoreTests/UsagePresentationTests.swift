@@ -53,4 +53,14 @@ struct UsagePresentationTests {
     private func tokenMetric(provider: ProviderKind, source: UsageMetricSource, window: ExactUsageWindow, model: String, freshness: Freshness) -> UsageMetric {
         UsageMetric(provider: provider, accountLabel: nil, projectLabel: nil, modelLabel: model, deploymentLabel: nil, provenance: .bounded(source: source, window: window), tokenUsage: TokenUsage(inputTokens: 1, outputTokens: 0), cost: nil, limitStatus: .unsupportedByProviderAPI, refreshedAt: window.start, freshness: freshness)
     }
+
+    @Test("limit bars start full and shrink as the limit is used")
+    func barsDrainAsUsageGrows() {
+        #expect(LimitBarFill.remainingFraction(percentUsed: 0) == 1)
+        #expect(LimitBarFill.remainingFraction(percentUsed: 25) == 0.75)
+        #expect(LimitBarFill.remainingFraction(percentUsed: 100) == 0)
+        #expect(LimitBarFill.remainingFraction(percentUsed: 140) == 0)
+        #expect(LimitBarFill.remainingFraction(percentUsed: -5) == 1)
+        #expect(LimitBarFill.remainingFraction(percentUsed: .nan) == 0)
+    }
 }

@@ -38,7 +38,7 @@ struct PercentRateLimitRowView: View {
                     .foregroundStyle(usageColor)
             }
 
-            ProgressView(value: min(percentUsed, 100), total: 100)
+            ProgressView(value: LimitBarFill.remainingFraction(percentUsed: percentUsed))
                 .tint(usageColor)
 
             HStack {
@@ -151,7 +151,7 @@ struct CompactLimitRow: View {
             .frame(width: 128, alignment: .leading)
             .help(label)
 
-            CompactLimitBar(fraction: min(max(percentUsed, 0), 100) / 100, color: color)
+            CompactLimitBar(fraction: LimitBarFill.remainingFraction(percentUsed: percentUsed), color: color)
 
             Text("\(percentLeft)% left")
                 .fontWeight(.semibold)

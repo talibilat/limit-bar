@@ -126,3 +126,45 @@ struct ClaudeUsageEventsTests {
         #expect(LimitBarFileLocations.claudeProjectsDirectory(homeDirectory: home, environment: ["CLAUDE_CONFIG_DIR": "~/alt"]).path == "/Users/someone/alt/projects")
     }
 }
+
+@Suite("Session line scanner")
+struct SessionLineScannerTests {
+    private func lines(_ text: String, markers: [String]) -> [String] {
+        var found: [String] = []
+        SessionLineScanner.forEachLine(in: Data(text.utf8), containingAny: markers.map { Data($0.utf8) }) {
+            found.append(String(decoding: $0, as: UTF8.self))
+        }
+        return found
+    }
+
+    @Test("only lines holding a marker are returned, in file order")
+    func keepsMarkedLines() {
+        #expect(lines("a usage 1\nnothing here\nb usage 2\n", markers: ["usage"]) == ["a usage 1", "b usage 2"])
+    }
+
+    @Test("the last line counts without a trailing newline, and blank lines are skipped")
+    func handlesFileEnds() {
+        #expect(lines("\n\nusage one\n\nusage two", markers: ["usage"]) == ["usage one", "usage two"])
+        #expect(lines("", markers: ["usage"]).isEmpty)
+        #expect(lines("\n", markers: ["usage"]).isEmpty)
+    }
+
+    @Test("any one of several markers is enough")
+    func matchesAnyMarker() {
+        #expect(lines("token_count x\nturn_context y\nother\n", markers: ["session_meta", "turn_context", "token_count"]) == ["token_count x", "turn_context y"])
+    }
+
+    @Test("a marker split across two lines does not match")
+    func markerDoesNotCrossLines() {
+        #expect(lines("us\nage\n", markers: ["usage"]).isEmpty)
+    }
+
+    @Test("Claude usage still parses from a file with unrelated lines, blank lines and no final newline")
+    func claudeParserReadsMixedFile() {
+        let record = #"{"type":"assistant","timestamp":"2026-11-02T09:00:00.000Z","requestId":"r1","message":{"id":"m1","model":"claude-test","usage":{"input_tokens":10,"output_tokens":5}}}"#
+        let text = [#"{"type":"user","message":"hello"}"#, "", record].joined(separator: "\n")
+        let events = ClaudeUsageEventParser.events(from: Data(text.utf8))
+        #expect(events.map(\.inputTokens) == [10])
+        #expect(events.map(\.outputTokens) == [5])
+    }
+}

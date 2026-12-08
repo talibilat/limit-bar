@@ -199,6 +199,7 @@ final class LimitBarState {
 
     func start() {
         guard usesLiveRefresh else { return }
+        LaunchAtLogin.enableOnFirstRun()
         recoveryInbox.refresh()
         startProviderStatusSubscriptionIfNeeded()
         windowStarter.start(

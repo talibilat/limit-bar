@@ -1,6 +1,8 @@
 # LimitBar
 
-LimitBar shows your AI coding limits in the Mac menu bar. Click the gauge to see how much of your Claude Code or Codex allowance you've used and when it resets. The gauge changes from green to yellow to red as the busiest tracked limit fills up.
+LimitBar shows your AI coding limits in the Mac menu bar. Click the gauge to see how much of your Claude Code or Codex allowance you've used and when it resets. Each limit bar starts full and shrinks as you use the limit, so a full bar means 100% left. The gauge changes from green to yellow to red as the busiest tracked limit runs low.
+
+LimitBar opens when you log in. The first run turns this on. To turn it off, open **Settings**, then **General**, and switch off **Open LimitBar when I log in**.
 
 ![LimitBar showing Claude Code session and weekly limits](docs/ss3.png)
 

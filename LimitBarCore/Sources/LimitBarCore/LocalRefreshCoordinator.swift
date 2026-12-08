@@ -298,7 +298,7 @@ public actor LocalRefreshCoordinator {
         let startGeneration = generation
         let clock = clock
         let refreshInterval = refreshInterval
-        periodicTask = Task { [weak self, startGeneration, clock, refreshInterval] in
+        periodicTask = Task(priority: .utility) { [weak self, startGeneration, clock, refreshInterval] in
             await self?.scheduleRefresh(for: startGeneration)
             while !Task.isCancelled {
                 do {
@@ -340,7 +340,7 @@ public actor LocalRefreshCoordinator {
         }
 
         let id = UUID()
-        let task = Task { [weak self, id, requestedGeneration, triggeredAt] in
+        let task = Task(priority: .utility) { [weak self, id, requestedGeneration, triggeredAt] in
             guard let self else { return }
             await self.runRefreshes(id: id, generation: requestedGeneration, triggeredAt: triggeredAt)
         }
