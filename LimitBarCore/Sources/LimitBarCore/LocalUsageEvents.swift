@@ -110,7 +110,60 @@ enum SharedISO8601 {
 }
 
 func parseUsageTimestamp(_ text: String) -> Date? {
-    SharedISO8601.fractional.date(from: text) ?? SharedISO8601.plain.date(from: text)
+    FastISO8601.date(from: text) ?? SharedISO8601.fractional.date(from: text) ?? SharedISO8601.plain.date(from: text)
+}
+
+/// Reads the two timestamp shapes the session logs use, `2026-11-02T09:00:01Z` and
+/// `2026-11-02T09:00:01.123Z`, without ISO8601DateFormatter, which costs several microseconds a call
+/// and ran hundreds of thousands of times per refresh. Anything else returns nil so the caller can
+/// fall back to the formatter. Results are identical to the formatter's.
+enum FastISO8601 {
+    static func date(from text: String) -> Date? {
+        var text = text
+        return text.withUTF8 { bytes -> Date? in
+            let count = bytes.count
+            guard count == 20 || count == 24, bytes[count - 1] == 0x5A,
+                  bytes[4] == 0x2D, bytes[7] == 0x2D, bytes[10] == 0x54, bytes[13] == 0x3A, bytes[16] == 0x3A else { return nil }
+            func number(_ start: Int, _ length: Int) -> Int? {
+                var value = 0
+                for index in start..<(start + length) {
+                    let digit = Int(bytes[index]) - 48
+                    guard digit >= 0, digit <= 9 else { return nil }
+                    value = value * 10 + digit
+                }
+                return value
+            }
+            guard let year = number(0, 4), let month = number(5, 2), let day = number(8, 2),
+                  let hour = number(11, 2), let minute = number(14, 2), let second = number(17, 2),
+                  (1...12).contains(month), day >= 1, day <= daysInMonth(year, month),
+                  hour < 24, minute < 60, second < 60 else { return nil }
+            var milliseconds = 0
+            if count == 24 {
+                guard bytes[19] == 0x2E, let fraction = number(20, 3) else { return nil }
+                milliseconds = fraction
+            }
+            let whole = Double(daysFromCivil(year, month, day) * 86_400 + hour * 3_600 + minute * 60 + second)
+            return Date(timeIntervalSince1970: milliseconds == 0 ? whole : whole + Double(milliseconds) / 1_000)
+        }
+    }
+
+    private static func daysInMonth(_ year: Int, _ month: Int) -> Int {
+        switch month {
+        case 2: (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) ? 29 : 28
+        case 4, 6, 9, 11: 30
+        default: 31
+        }
+    }
+
+    /// Days since 1970-01-01 for a date in the proleptic Gregorian calendar.
+    private static func daysFromCivil(_ year: Int, _ month: Int, _ day: Int) -> Int {
+        let y = month <= 2 ? year - 1 : year
+        let era = (y >= 0 ? y : y - 399) / 400
+        let yearOfEra = y - era * 400
+        let dayOfYear = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1
+        let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+        return era * 146_097 + dayOfEra - 719_468
+    }
 }
 
 /// Mirrors T3 Code's Codex reader. Each `token_count` event's `last_token_usage` is one request.
@@ -330,30 +383,90 @@ public enum CodexUsageEventParser {
 
 /// Scans the Codex sessions folder and writes `codex-usage-events.jsonl`. It reparses only
 /// files whose size or modification date changed since the last scan.
+///
+/// With `appendOnly` set, a file that only grew is not read again from the top. The exporter
+/// reads just the new lines. That is safe only when each line stands alone, as in Claude Code
+/// logs. Codex logs carry state from line to line, so they are always parsed whole.
 public actor LocalUsageEventExporter {
     private struct Entry {
         let size: Int
         let modified: Date
+        /// Events from every finished line (and, when not `appendOnly`, from the whole file).
         let events: [DerivedUsageEvent]
+        /// Events from a last line that has no newline yet. It may still be mid-write, so it is
+        /// parsed again on the next scan and never counted as finished.
+        let tailEvents: [DerivedUsageEvent]
+        /// Bytes up to and including the last newline already parsed. Zero when not `appendOnly`.
+        let parsedBytes: Int
+        /// The first bytes of the file. A different start means it was rewritten, not appended.
+        let head: Data
     }
 
+    private static let headLength = 4_096
+
     private let parse: @Sendable (Data) -> [DerivedUsageEvent]
+    private let appendOnly: Bool
     private var cache: [String: Entry] = [:]
     private var lastOutputSignature: String?
 
-    public init(parse: @escaping @Sendable (Data) -> [DerivedUsageEvent]) {
+    public init(appendOnly: Bool = false, parse: @escaping @Sendable (Data) -> [DerivedUsageEvent]) {
+        self.appendOnly = appendOnly
         self.parse = parse
     }
 
     public static func codex() -> LocalUsageEventExporter { LocalUsageEventExporter(parse: CodexUsageEventParser.events(from:)) }
-    public static func claudeCode() -> LocalUsageEventExporter { LocalUsageEventExporter(parse: ClaudeUsageEventParser.events(from:)) }
+    public static func claudeCode() -> LocalUsageEventExporter {
+        LocalUsageEventExporter(appendOnly: true, parse: ClaudeUsageEventParser.events(from:))
+    }
+
+    /// Splits at the last newline: the finished lines, and whatever follows it.
+    private static func splitAtLastNewline(_ data: Data) -> (finished: Data, tail: Data) {
+        guard let newline = data.lastIndex(of: 0x0A) else { return (Data(), data) }
+        let cut = data.index(after: newline)
+        return (data[data.startIndex..<cut], data[cut...])
+    }
+
+    private func parseUnlessEmpty(_ data: Data) -> [DerivedUsageEvent] {
+        data.isEmpty ? [] : parse(data)
+    }
+
+    private func entry(for url: URL, size: Int, modified: Date, previous: Entry?) -> Entry? {
+        guard appendOnly else {
+            guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+            return Entry(size: size, modified: modified, events: parse(data), tailEvents: [], parsedBytes: 0, head: Data())
+        }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        // Same start and more bytes than we parsed: read only what was added.
+        if let previous, previous.parsedBytes > 0, size >= previous.parsedBytes,
+           let head = try? handle.read(upToCount: min(Self.headLength, previous.parsedBytes)), head == previous.head,
+           (try? handle.seek(toOffset: UInt64(previous.parsedBytes))) != nil,
+           let added = try? handle.readToEnd() {
+            let (finished, tail) = Self.splitAtLastNewline(added)
+            return Entry(
+                size: size, modified: modified,
+                events: previous.events + parseUnlessEmpty(finished),
+                tailEvents: parseUnlessEmpty(tail),
+                parsedBytes: previous.parsedBytes + finished.count,
+                head: previous.head
+            )
+        }
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        let (finished, tail) = Self.splitAtLastNewline(data)
+        return Entry(
+            size: size, modified: modified,
+            events: parseUnlessEmpty(finished), tailEvents: parseUnlessEmpty(tail),
+            parsedBytes: finished.count, head: Data(data.prefix(Self.headLength))
+        )
+    }
 
     /// Events from all cached files in path order, keeping the first of each dedupe key.
     private func uniqueEvents() -> [DerivedUsageEvent] {
         var seenKeys = Set<String>()
         var result: [DerivedUsageEvent] = []
         for path in cache.keys.sorted() {
-            for event in cache[path]!.events {
+            let entry = cache[path]!
+            for event in entry.events + entry.tailEvents {
                 if let key = event.dedupeKey, !seenKeys.insert(key).inserted { continue }
                 result.append(event)
             }
@@ -401,9 +514,10 @@ public actor LocalUsageEventExporter {
                       let modified = values.contentModificationDate, modified >= cutoff,
                       let size = values.fileSize, size <= maximumFileSize else { continue }
                 seen.insert(url.path)
-                if let entry = cache[url.path], entry.size == size, entry.modified == modified { continue }
-                guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { continue }
-                cache[url.path] = Entry(size: size, modified: modified, events: parse(data))
+                let previous = cache[url.path]
+                if let previous, previous.size == size, previous.modified == modified { continue }
+                guard let updated = entry(for: url, size: size, modified: modified, previous: previous) else { continue }
+                cache[url.path] = updated
             }
         }
         cache = cache.filter { seen.contains($0.key) }

@@ -168,3 +168,157 @@ struct SessionLineScannerTests {
         #expect(events.map(\.outputTokens) == [5])
     }
 }
+
+@Suite("Append-only session export")
+struct AppendOnlyExportTests {
+    private final class ParsedSizes: @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [Int] = []
+        func add(_ size: Int) { lock.lock(); values.append(size); lock.unlock() }
+        var all: [Int] { lock.lock(); defer { lock.unlock() }; return values }
+    }
+
+    private func record(_ id: Int, input: Int = 10) -> String {
+        #"{"type":"assistant","timestamp":"2026-11-02T09:00:00.000Z","requestId":"r\#(id)","message":{"id":"m\#(id)","model":"claude-test","usage":{"input_tokens":\#(input),"output_tokens":1}}}"#
+    }
+
+    private func makeFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("append-only-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("sessions"), withIntermediateDirectories: true)
+        return folder
+    }
+
+    private func write(_ text: String, to url: URL, second: Int) throws {
+        try Data(text.utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_790_000_000 + Double(second))], ofItemAtPath: url.path)
+    }
+
+    private func totalInput(_ exporter: LocalUsageEventExporter) async -> Int {
+        await exporter.dailyUsage().reduce(0) { $0 + $1.inputTokens }
+    }
+
+    private let now = Date(timeIntervalSince1970: 1_790_000_100)
+
+    @Test("a grown file is read from where it stopped, not from the top")
+    func readsOnlyAppendedLines() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("sessions/a.jsonl")
+        let output = folder.appendingPathComponent("out.jsonl")
+        let sizes = ParsedSizes()
+        let exporter = LocalUsageEventExporter(appendOnly: true) { data in sizes.add(data.count); return ClaudeUsageEventParser.events(from: data) }
+
+        let first = record(1) + "\n" + record(2) + "\n"
+        try write(first, to: file, second: 0)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        #expect(await totalInput(exporter) == 20)
+
+        let added = record(3) + "\n"
+        try write(first + added, to: file, second: 1)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        #expect(await totalInput(exporter) == 30)
+        // After the first full read (finished lines, then an empty tail), only the new line is parsed.
+        #expect(sizes.all.suffix(1) == [added.utf8.count])
+    }
+
+    @Test("a last line without a newline is counted once, and not again when its newline arrives")
+    func tailLineIsNotCountedTwice() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("sessions/a.jsonl")
+        let output = folder.appendingPathComponent("out.jsonl")
+        let exporter = LocalUsageEventExporter(appendOnly: true, parse: ClaudeUsageEventParser.events(from:))
+
+        try write(record(1) + "\n" + record(2), to: file, second: 0)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        #expect(await totalInput(exporter) == 20)
+
+        try write(record(1) + "\n" + record(2) + "\n", to: file, second: 1)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        #expect(await totalInput(exporter) == 20)
+
+        try write(record(1) + "\n" + record(2) + "\n" + record(3), to: file, second: 2)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        #expect(await totalInput(exporter) == 30)
+    }
+
+    @Test("a file that was rewritten, not appended, is read again from the top")
+    func rewrittenFileIsReparsed() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("sessions/a.jsonl")
+        let output = folder.appendingPathComponent("out.jsonl")
+        let exporter = LocalUsageEventExporter(appendOnly: true, parse: ClaudeUsageEventParser.events(from:))
+
+        try write(record(1, input: 10) + "\n" + record(2, input: 10) + "\n", to: file, second: 0)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        #expect(await totalInput(exporter) == 20)
+
+        try write(record(7, input: 99) + "\n" + record(8, input: 99) + "\n" + record(9, input: 99) + "\n", to: file, second: 1)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        #expect(await totalInput(exporter) == 297)
+    }
+
+    @Test("files that are not append-only are always parsed whole")
+    func wholeFileWhenNotAppendOnly() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("sessions/a.jsonl")
+        let output = folder.appendingPathComponent("out.jsonl")
+        let sizes = ParsedSizes()
+        let exporter = LocalUsageEventExporter { data in sizes.add(data.count); return ClaudeUsageEventParser.events(from: data) }
+
+        let first = record(1) + "\n"
+        try write(first, to: file, second: 0)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        try write(first + record(2) + "\n", to: file, second: 1)
+        await exporter.export(sessionsDirectory: folder.appendingPathComponent("sessions"), to: output, now: now)
+        #expect(sizes.all == [first.utf8.count, first.utf8.count + record(2).utf8.count + 1])
+    }
+}
+
+@Suite("Fast ISO 8601 timestamps")
+struct FastISO8601Tests {
+    private func formatterDate(_ text: String) -> Date? {
+        SharedISO8601.fractional.date(from: text) ?? SharedISO8601.plain.date(from: text)
+    }
+
+    @Test("matches the formatter exactly for whole-second and millisecond timestamps")
+    func matchesFormatter() {
+        let samples = [
+            "1970-01-01T00:00:00Z", "2026-11-02T09:00:01.000Z", "2026-11-02T09:00:01.123Z", "2024-02-29T23:59:59.999Z",
+            "2000-02-29T12:00:00Z", "1999-12-31T23:59:59Z", "2038-01-19T03:14:08.500Z", "2026-12-08T10:08:55Z"
+        ]
+        for text in samples {
+            #expect(FastISO8601.date(from: text) == formatterDate(text), "\(text)")
+            #expect(FastISO8601.date(from: text) != nil, "\(text)")
+        }
+    }
+
+    @Test("a sweep of dates agrees with the formatter to the last bit")
+    func sweepAgrees() {
+        var seconds = 1_500_000_000.0
+        while seconds < 1_900_000_000 {
+            let whole = Date(timeIntervalSince1970: seconds)
+            let text = SharedISO8601.plain.string(from: whole)
+            #expect(FastISO8601.date(from: text) == formatterDate(text), "\(text)")
+            let withMilliseconds = String(text.dropLast()) + ".417Z"
+            #expect(FastISO8601.date(from: withMilliseconds) == formatterDate(withMilliseconds), "\(withMilliseconds)")
+            seconds += 1_234_567
+        }
+    }
+
+    @Test("other shapes and impossible dates return nil so the formatter can decide")
+    func rejectsOtherShapes() {
+        for text in ["", "2026-11-02", "2026-11-02T09:00:01+01:00", "2026-11-02T09:00:01.12Z", "2026-11-02T09:00:01.123456Z",
+                     "2026-02-30T09:00:01Z", "2026-13-02T09:00:01Z", "2026-11-02T24:00:01Z", "2026-11-02 09:00:01Z", "2026-11-02T09:00:0xZ"] {
+            #expect(FastISO8601.date(from: text) == nil, "\(text)")
+        }
+    }
+
+    @Test("the public parsers still read offsets through the formatter")
+    func fallbackStillWorks() {
+        #expect(parseUsageTimestamp("2026-11-02T10:00:01+01:00") == parseUsageTimestamp("2026-11-02T09:00:01Z"))
+        #expect(CollectorSchemaV1.parseTimestamp("2026-11-02T10:00:01.250+01:00") == CollectorSchemaV1.parseTimestamp("2026-11-02T09:00:01.250Z"))
+    }
+}

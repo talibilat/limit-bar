@@ -678,24 +678,41 @@ public final class SQLiteQuotaObservationStore {
         sqlite3_bind_double(age, 1, now.addingTimeInterval(-Self.retentionInterval).timeIntervalSince1970)
         try stepDone(age, error: .writeFailed)
 
-        let count = try prepare("""
-        DELETE FROM quota_observations WHERE rowid IN (
-            SELECT rowid FROM (
-                SELECT rowid, ROW_NUMBER() OVER (
-                    PARTITION BY product, window_identifier, reset_boundary
-                    ORDER BY observed_at DESC, percentage_used DESC, observation_source DESC
-                ) AS position
-                FROM quota_observations
-            ) WHERE position > ?
-        );
-        """)
-        defer { sqlite3_finalize(count) }
-        sqlite3_bind_int64(count, 1, Int64(Self.maximumObservationsPerWindow))
-        try stepDone(count, error: .writeFailed)
+        // Every read prunes first, and numbering every row costs far more than counting them. So the
+        // numbering statement runs only when some window really holds more rows than the cap.
+        if try anyWindowOverCap() {
+            let count = try prepare("""
+            DELETE FROM quota_observations WHERE rowid IN (
+                SELECT rowid FROM (
+                    SELECT rowid, ROW_NUMBER() OVER (
+                        PARTITION BY product, window_identifier, reset_boundary
+                        ORDER BY observed_at DESC, percentage_used DESC, observation_source DESC
+                    ) AS position
+                    FROM quota_observations
+                ) WHERE position > ?
+            );
+            """)
+            defer { sqlite3_finalize(count) }
+            sqlite3_bind_int64(count, 1, Int64(Self.maximumObservationsPerWindow))
+            try stepDone(count, error: .writeFailed)
+        }
 
         for identity in canonicalIdentities {
             try pruneCanonicalIdentity(identity)
         }
+    }
+
+    private func anyWindowOverCap() throws -> Bool {
+        let statement = try prepare("""
+        SELECT 1 FROM quota_observations
+        GROUP BY product, window_identifier, reset_boundary
+        HAVING COUNT(*) > ? LIMIT 1;
+        """)
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_int64(statement, 1, Int64(Self.maximumObservationsPerWindow))
+        let step = sqlite3_step(statement)
+        guard step == SQLITE_ROW || step == SQLITE_DONE else { throw QuotaObservationStoreError.readFailed }
+        return step == SQLITE_ROW
     }
 
     private func pruneCanonicalIdentity(_ identity: QuotaWindowIdentity) throws {
